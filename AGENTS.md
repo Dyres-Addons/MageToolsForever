@@ -393,8 +393,7 @@ feature set; do not add speculative features or frameworks without agreement.
   dated status reports or test-result logs to the docs; CHANGELOG.md is the
   release record.
 - The project uses the MIT License. The public author name is `Dyre` (TOC
-  `## Author`, login banner, listings); LICENSE keeps the legal name, John
-  Bedworth, and the release builder requires that exact notice.
+  `## Author`, login banner, listings); LICENSE holds the name Dyre, and the release builder requires that exact notice.
 - The TOC uses `## Group: DyresToolkit`, so the in-game AddOn list nests MTF
   under Dyre's Toolkit (the family groups there). `## Category: Mage` stays
   identical to the CurseForge main category.

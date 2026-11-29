@@ -49,4 +49,4 @@ In-game captures by the author on the Forever beta client, saved as PNG:
 Retake a screenshot when the feature it shows changes visibly.
 
 This artwork is covered by the repository's MIT License. Copyright (c) 2026
-John Bedworth. Include the applicable license notice with distributed copies.
+Dyre. Include the applicable license notice with distributed copies.
