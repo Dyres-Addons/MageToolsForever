@@ -16,8 +16,8 @@ tested.
 | Author shown | Dyre, set through the CurseForge account's username |
 | License | MIT License |
 | Logo | artwork/mage-tools-forever-logo.png (1024 x 1024) |
-| Source | https://github.com/jbedworth/MageToolsForever |
-| Issues | https://github.com/jbedworth/MageToolsForever/issues |
+| Source | https://github.com/Dyres-Addons/MageToolsForever |
+| Issues | https://github.com/Dyres-Addons/MageToolsForever/issues |
 | Donation | Ko-fi, https://ko-fi.com/dyre_janelle (the project's Donation field) |
 
 ## Summary
@@ -127,5 +127,5 @@ Let me know what you think!
 
 Dyre's AddOns are free. If you enjoy them, you can support them on Ko-fi: https://ko-fi.com/dyre_janelle
 
-Source, issues, and license (MIT): https://github.com/jbedworth/MageToolsForever
+Source, issues, and license (MIT): https://github.com/Dyres-Addons/MageToolsForever
 ```

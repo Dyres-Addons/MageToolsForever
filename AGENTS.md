@@ -399,7 +399,7 @@ feature set; do not add speculative features or frameworks without agreement.
   identical to the CurseForge main category.
 - MTF ships no runtime assets (no textures, no sounds). Add none without
   agreement.
-- Git origin: git@github.com:jbedworth/MageToolsForever.git. Inspect Git state
+- Git origin: git@github.com:Dyres-Addons/MageToolsForever.git. Inspect Git state
   before acting and preserve user work. Text is LF under .gitattributes.
 
 ## Client and API verification
