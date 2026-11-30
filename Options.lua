@@ -74,7 +74,7 @@ local function RefreshPortals()
     MTF.RefreshPortals()
 end
 
--- A row is greyed while the switch for its feature is off (John, 2026-11-27:
+-- A row is greyed while the switch for its feature is off (Dyre, 2026-11-27:
 -- "when the top-level is off, the settings that are controlling a disabled
 -- feature should be disabled too"). The settings list runs the predicate each
 -- time it draws the row.
@@ -128,7 +128,7 @@ local function AddConjurePage(parent)
     local shareSlider = Settings.CreateSlider(page, share, SliderOptions(MTF.SHARE_SIZE_MIN, MTF.SHARE_SIZE_MAX, 1),
         "How much food or water one trade gives your target.")
     WhileOn(shareSlider, ConjureOn)
-    -- The gold mark at the default, as on the Toolkit's own sliders (John:
+    -- The gold mark at the default, as on the Toolkit's own sliders (Dyre:
     -- "set notches on the sliders default values"; public since Toolkit 2.2.0).
     if MTF.toolkit and type(MTF.toolkit.AddDefaultTick) == "function" then
         MTF.toolkit.AddDefaultTick(shareSlider,
@@ -156,18 +156,18 @@ end
 
 -- A page for a companion AddOn's settings. With Dyre's Toolkit 2.17.0's
 -- AddSettingsSection, the page shows the companion's own rows, which read and
--- write its live settings (John, 2026-11-26: "surface every setting in the
+-- write its live settings (Dyre, 2026-11-26: "surface every setting in the
 -- wrapped addon's settings, and just pass-through the setting to the wrapped
 -- addon"). Without the companion's section (not loaded, or older), and with an
 -- older Toolkit, the page has the link instead (AddSettingsLink: the button is
 -- greyed while that AddOn has not joined the toolkit, and a click then says
 -- what to install or enable; never in combat). While the companion is not
--- loaded, a primer box over the link says what it would add for a Mage (John,
+-- loaded, a primer box over the link says what it would add for a Mage (Dyre,
 -- 2026-11-27: "add a primer-text to tell people what they get if they install
 -- it"); a Toolkit without AddSettingsPrimer draws none.
 local SETTINGS_HOST = "MageToolsForever"
 
--- Toolkit 2.17.0's SETTINGS_SECTIONS_VERSION 3 (John, 2026-11-27: "the
+-- Toolkit 2.17.0's SETTINGS_SECTIONS_VERSION 3 (Dyre, 2026-11-27: "the
 -- top-level disable for each section should be on the top-level MTF panel"):
 -- each companion's top switch (part "master") goes on MTF's top page, and the
 -- rest (part "rest") on its own page, greyed while that switch is off. With
@@ -177,7 +177,7 @@ local function SplitSections()
     return type(version) == "number" and version >= 3
 end
 
--- One name per section (John, 2026-11-27: "let's have the same name used
+-- One name per section (Dyre, 2026-11-27: "let's have the same name used
 -- consistently everywhere"): the owner's title (Toolkit 2.17.0's
 -- SettingsSectionTitle) names the sub-page and the link, as it names the
 -- owner's own heading and its top switch here; while the owner is missing or
@@ -246,7 +246,7 @@ local SECTIONS = {
         button = "Open Buff Reminders settings",
         tooltip = "Opens Dyre's Buff Reminders, which plays a sound just before Blink, Frost Nova, and your "
             .. "other spells are ready."},
-    -- John, 2026-11-27: "mage proc arcs from DBR are not in MTF, we should add a
+    -- Dyre, 2026-11-27: "mage proc arcs from DBR are not in MTF, we should add a
     -- Procs panel". No filter: DBR shows the player's class's procs.
     procs = {companion = MTF.COMPANIONS[2], key = "procs", title = PROCS_TITLE,
         button = "Open Buff Reminders settings",

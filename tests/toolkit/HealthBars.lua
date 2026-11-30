@@ -14,7 +14,7 @@ local DyresToolkit = ns.toolkit
 -- the health ends and grows left. A reverse-filled bar (Shadowed Unit Frames
 -- can) gets the mirror image; a vertical bar gets none.
 --
--- DIES (John, WTF 1.4.0, after his Era test: hard to read under a row's
+-- DIES (Dyre, WTF 1.4.0, after his Era test: hard to read under a row's
 -- texts, over a nameplate's name, and small on the target frame): a badge
 -- with a red skull and "DIES" in red with a thick black outline, above every
 -- text of the bar's frame. The skull is the game's level skull
@@ -35,7 +35,7 @@ local DyresToolkit = ns.toolkit
 --   row     a tracker row: at the bar's right end, inside (the row can move
 --           it with MoveDies).
 -- A side another AddOn already uses is skipped, for the other side, then
--- inside the bar's right end (John's DIES screenshot, 2026-10-30: "DIESJuk'taz
+-- inside the bar's right end (Dyre's DIES screenshot, 2026-10-30: "DIESJuk'taz
 -- ]" was Threat Plates' target-of-target text "[ name ]", 30 px right of the
 -- bar; his Era profile has it on). A side is taken when:
 --   - the adapter says so (`busy`, read in each AddOn's Era source below), or
@@ -68,7 +68,7 @@ local SIDES = {
     left = {"RIGHT", "LEFT", -3, 0},
     right = {"LEFT", "RIGHT", 3, 0},
     inside = {"RIGHT", "RIGHT", -2, 0},
-    -- A player's own choice only (John, 2026-11-09: "DIES centered in the
+    -- A player's own choice only (Dyre, 2026-11-09: "DIES centered in the
     -- middle of the target frame"); the toolkit never picks these itself.
     center = {"CENTER", "CENTER", 0, 0},
     above = {"BOTTOM", "TOP", 0, 2},
@@ -118,7 +118,7 @@ local function Field(value, ...)
     return value
 end
 
--- Platynator 527 (John, WTF 1.4.0: the first nameplate AddOn of the Forever
+-- Platynator 527 (Dyre, WTF 1.4.0: the first nameplate AddOn of the Forever
 -- beta; read in its source on Era). Its manager (Display/Initialize.lua)
 -- keeps one display frame per Blizzard plate and style, installs it on the
 -- plate in its own NAME_PLATE_UNIT_ADDED handler (SetParent(nameplate), then
@@ -204,7 +204,7 @@ local PLATE_ADAPTERS = {
     -- .healthBar (Plater.lua; libs/DF/unitframe.lua CreateHealthBar).
     -- Its side texts (v662 on Era): the cast's target name
     -- (castBar.FrameOverlay.TargetName; profile castbar_target_show, placed
-    -- by castbar_target_anchor; John's Era profile: side 6, right of the cast
+    -- by castbar_target_anchor; Dyre's Era profile: side 6, right of the cast
     -- bar under the health bar), read from the profile so the badge does not
     -- jump with each cast; and the raid marker (unitFrame.PlaterRaidTargetFrame,
     -- 15 px left of the bar by default, indicator_raidmark_anchor), while its
@@ -672,7 +672,7 @@ end
 -- outermost one within LIFT_DEPTH steps, else nil. EllesmereUI's unit frames
 -- put the health bar in such a frame the size of the whole unit frame
 -- (EUI_UnitFrames_Layout.lua EnsureBarClip, 9.8.3), so a badge outside the
--- bar never showed there (John's screenshot, 2026-11-09: block, no DIES).
+-- bar never showed there (Dyre's screenshot, 2026-11-09: block, no DIES).
 local LIFT_DEPTH = 6
 
 local function ClipAncestor(bar)
@@ -741,7 +741,7 @@ end
 -- fill's right edge. Only when the damage is at least the health does the
 -- fill reach the bar's end and put the badge in the window; 1% short moves
 -- it GATE_LENGTH / 100 px out of view. The method is Does It Die's
--- (Joe Greive, v0.9.x, checked in client on Forever by John, 2026-11-08);
+-- (Joe Greive, v0.9.x, checked in client on Forever by Dyre, 2026-11-08);
 -- the code is our own.
 local function Gate(overlay)
     if overlay.gate then
@@ -888,13 +888,13 @@ function DyresToolkit.MoveDies(bar, place)
     return true
 end
 
--- The public API (Toolkit 2.4.0; John, 2026-10-31) ---------------------------------
+-- The public API (Toolkit 2.4.0; Dyre, 2026-10-31) ---------------------------------
 
 -- For other nameplate and unit frame AddOns: DyresToolkit.HealthBars, with
 -- no new global. API_VERSION goes up only for a change a caller must know
 -- about; additions keep it. Every function an outside AddOn gives runs in
 -- pcall: one that fails is turned off until reload, and says so only in
--- debug mode (/dyre debug; John: players cannot fix it, and a line at every
+-- debug mode (/dyre debug; Dyre: players cannot fix it, and a line at every
 -- login would look like our bug). The bar then falls through to the next
 -- adapter, Blizzard's last.
 local HealthBars = {API_VERSION = 1}

@@ -10,7 +10,7 @@ feature set; do not add speculative features or frameworks without agreement.
 
 ### Dyre's Shields Up and Dyre's Buff Reminders (built 1.2.0; author-approved)
 
-- John, for "virality": MTF no longer duplicates the family's stand-alone
+- Dyre, for "virality": MTF no longer duplicates the family's stand-alone
   AddOns, it depends on them, so the CurseForge app installs them and players
   meet them on their other classes. Dyre's Shields Up (DSU, `DyresShieldsUp`,
   CurseForge `dyres-shields-up`, project 1751302) draws the shield display;
@@ -19,7 +19,7 @@ feature set; do not add speculative features or frameworks without agreement.
   Magic (DBR adds it, off by default) and plays the cooldown chimes. MTF's
   own copies (Shield.lua, Reminders.lua, Chimes.lua, the crescent textures,
   scripts/build_arc.py) are gone, and so is Dyre's Sounds: MTF plays no sound.
-- Proc overlays (Missile Barrage, Fingers of Frost; John, 2026-11-18: "DSU is
+- Proc overlays (Missile Barrage, Fingers of Frost; Dyre, 2026-11-18: "DSU is
   the right home for our 'spell activation overlays'") are DSU's, never MTF's.
 - TOC `## OptionalDeps: DyresToolkit, DyresShieldsUp, DyresBuffReminders, DyresDebuffTracker`
   (family rule: no `## Dependencies`), so MTF loads without them; CurseForge lists them as required dependencies, with
@@ -28,7 +28,7 @@ feature set; do not add speculative features or frameworks without agreement.
   "Enable <AddOn> in the AddOn list for <what>." when `C_AddOns.GetAddOnInfo`
   says it is installed (its reason is not "MISSING") (`MTF.COMPANIONS`,
   `MTF.CompanionMessage`). Only CurseForge is named.
-- Settings pass through (John, 2026-11-26: MTF "should surface every setting
+- Settings pass through (Dyre, 2026-11-26: MTF "should surface every setting
   in the wrapped addon's settings, and just pass-through the setting to the
   wrapped addon"; it replaces the 2026-10-22 "linked, not mirrored" rule).
   Options.lua `AddCompanionPage`: with Dyre's Toolkit 2.17.0's
@@ -36,12 +36,12 @@ feature set; do not add speculative features or frameworks without agreement.
   owner's section, `{addon, key, host = "MageToolsForever", link}`: Shield
   (DyresShieldsUp, "shield"), Reminders (DyresBuffReminders,
   "reminders"), Chimes (DyresBuffReminders, "chimes"), Procs
-  (DyresBuffReminders, "procs"; John, 2026-11-27: "mage proc arcs from DBR
+  (DyresBuffReminders, "procs"; Dyre, 2026-11-27: "mage proc arcs from DBR
   are not in MTF, we should add a Procs panel"; no filter, DBR shows the
   class's procs: Missile Barrage, Fingers of Frost, Clearcasting; its section
   needs Toolkit `SETTINGS_SECTIONS_VERSION` 2, else the link; after it, on
   the same page, DyresDebuffTracker "cues", Winter's Chill), Polymorph
-  (DyresDebuffTracker, "control"). One name per section (John, 2026-11-27:
+  (DyresDebuffTracker, "control"). One name per section (Dyre, 2026-11-27:
   "let's have the same name used consistently everywhere"): each companion
   page and its link take the owner's title (`SettingsSectionTitle`), which is
   also the owner's own heading and its switch's label on MTF's top page; a
@@ -56,13 +56,13 @@ feature set; do not add speculative features or frameworks without agreement.
   "Open Debuff Tracker settings") opens that AddOn's own page, is greyed
   while it has not joined the toolkit, says the same install or enable line
   when clicked then, and never opens in combat. The minimum Toolkit stays 2.5.
-- Primer (John, 2026-11-27: "add a primer-text to tell people what they get
+- Primer (Dyre, 2026-11-27: "add a primer-text to tell people what they get
   if they install it"): each page passes `primer`, `MTF.COMPANION_PRIMERS[key]`,
   what that AddOn adds for a Mage, ending "Install <AddOn> from CurseForge."
   (at most 400 characters, the Toolkit's `SETTINGS_PRIMER_MAX`; a test checks).
   The Toolkit shows it in a box over the greyed link only while the AddOn is
   not loaded. Passed only when the Toolkit has `AddSettingsPrimer`.
-- Top switches and greying (John, 2026-11-27: "when the top-level is off, the
+- Top switches and greying (Dyre, 2026-11-27: "when the top-level is off, the
   settings that are controlling a disabled feature should be disabled too.
   Also, the top-level disable for each section should be on the top-level MTF
   panel."). With Toolkit `SETTINGS_SECTIONS_VERSION` 3 or later, MTF's top
@@ -79,7 +79,7 @@ feature set; do not add speculative features or frameworks without agreement.
   "Layout" and the size rows are greyed while "Portal bar" is off. Size rows use
   `AddWidgetSettings` `opts.modify` (Toolkit 2.17.0; an older one ignores
   it). The Announce page (a canvas page) is not greyed.
-- Tooltips (John, 2026-11-27: "every one of the tooltips seems to start with
+- Tooltips (Dyre, 2026-11-27: "every one of the tooltips seems to start with
   a good one sentence description, but then has nonsensical follow-on text
   that is clearly not meant for users to see"): one plain sentence that says
   what the setting does or what the player sees. No how-to tips,
@@ -93,7 +93,7 @@ feature set; do not add speculative features or frameworks without agreement.
   test checks): DSU copies the shield settings and DBR the reminder switches,
   the group switch, the last armor, Dampen, and the chimes, once per
   character, also when installed later. Reminder icon places start fresh in
-  DBR (John). Arcane Powder is counted by DBR's Consumables; the portal bar
+  DBR (Dyre). Arcane Powder is counted by DBR's Consumables; the portal bar
   keeps the runes.
 
 
@@ -136,7 +136,7 @@ feature set; do not add speculative features or frameworks without agreement.
     retried once on the next key press or world click. MTF never presses Trade.
   - Whisper (author-approved, on by default): on `TRADE_SHOW` for an MTF
     trade, to the target's "First-Last" name, with `%C` count, `%I` item, `%T`
-    full name; default texts name no AddOn (1.8.1; John, 2026-11-28: a player
+    full name; default texts name no AddOn (1.8.1; Dyre, 2026-11-28: a player
     uninstalled WTF over messages that "advertised the addon", and "Tone
     down the flair a bit too"). A saved text equal to an earlier default
     becomes the new one (`OLD_ANNOUNCE_DEFAULTS` in Core); a player's own
@@ -181,7 +181,7 @@ feature set; do not add speculative features or frameworks without agreement.
   100; it applies out of combat (secure buttons).
 - Layout (1.8.0; a CurseForge player asked: "Is it possible to add an
   option to change the portal and conjure bars from horizontal to
-  vertical?"; John, 2026-11-27: "Yes, Toolkit feature"): Dyre's Toolkit
+  vertical?"; Dyre, 2026-11-27: "Yes, Toolkit feature"): Dyre's Toolkit
   2.18.0's button bars, feature-tested with `BAR_LAYOUT_VERSION` >= 1
   (`MTF.HasBarLayout`). The bars call `widget:LayoutButtons(buttons, {size,
   gap, padding})` (the conjure bar its four buttons in order,
@@ -216,7 +216,7 @@ feature set; do not add speculative features or frameworks without agreement.
   uses an item of that exact name, else `CastSpellByName`, and no spell MTF
   names ("Conjure Water(Rank N)", "Conjure Mana Agate") is an item name.
   `/castsequence` stays. Every `@focus` clause tests the unit with `harm`,
-  `noharm`, or `dead` (John, 2026-11-12: "exists is a no-op, drop it"). A
+  `noharm`, or `dead` (Dyre, 2026-11-12: "exists is a no-op, drop it"). A
   test checks every body MTF writes.
 - `Constants.MacroConsts.MAX_CHARACTER_MACROS` gives the slot limit; the global
   exists only after Blizzard's Macro window loads.
@@ -236,7 +236,7 @@ feature set; do not add speculative features or frameworks without agreement.
   2.5's control engine for the Polymorph bar):
   TOC `## OptionalDeps: DyresToolkit` (lead, 2026-11-01) and `## Group:
   DyresToolkit`; CurseForge required dependency `dyres-toolkit`
-  (`RELATIONS`). John: all widget layout is centralized in the
+  (`RELATIONS`). Dyre: all widget layout is centralized in the
   toolkit; MTF was its first client and keeps no layout code of its own
   (no Layout.lua, mover, grid, unlock or grid switches, resize helper, or
   fallback).
@@ -262,11 +262,11 @@ feature set; do not add speculative features or frameworks without agreement.
   frames), the grid, Shift and Ctrl, the gold outline and hint, resizing
   from the center, waiting out combat for protected widgets, repairing the
   saved numbers, and the size sliders with gold marks and "Reset size"
-  (`AddWidgetSettings`, labels "Bar size" and "Bar width"; no label repeats "(%)", since the values show the % sign (John, 1.1.2)). MTF never calls SetScale, SetSize, SetPoint,
+  (`AddWidgetSettings`, labels "Bar size" and "Bar width"; no label repeats "(%)", since the values show the % sign (Dyre, 1.1.2)). MTF never calls SetScale, SetSize, SetPoint,
   StartMoving, or EnableMouse on a widget.
 - `/mtf unlock` and `/mtf lock` call the toolkit's `SetLocked`. `/mtf reset`
   calls `ResetWidgets("MageToolsForever")`.
-- Profile (Toolkit 2.10.0; John, 2026-11-17: "one place to go to persist
+- Profile (Toolkit 2.10.0; Dyre, 2026-11-17: "one place to go to persist
   your profile"): at login, before the modules build their frames, Core
   calls `RegisterProfilePart{addon, title, current = MTF.db, sanitize =
   MTF.SanitizeDB, characterKeys, refresh = MTF.ApplyProfile}`, only when the
@@ -282,7 +282,7 @@ feature set; do not add speculative features or frameworks without agreement.
   `polymorphGroupText` sit inside `announce`, so they are in the profile:
   a copy or the Defaults can change or drop them before Dyre's Debuff
   Tracker reads them (an accepted gap: it reads them at its first login). MageToolsForeverAccountDB
-  is account-wide, so it is not in the profile (John: "user-centric, not per
+  is account-wide, so it is not in the profile (Dyre: "user-centric, not per
   character"). The engine writes the part into MTF.db in place, so widgets'
   stores keep their tables.
   `MTF.ApplyProfile` applies it live (copies are refused in combat):
@@ -323,7 +323,7 @@ feature set; do not add speculative features or frameworks without agreement.
 
 ### Polymorph bar (moved to Dyre's Debuff Tracker, 1.6.0)
 
-- John, 2026-11-20: "Yes, move it" (the lead's wave with WTF's DoT tracker
+- Dyre, 2026-11-20: "Yes, move it" (the lead's wave with WTF's DoT tracker
   and crowd-control bar: a feature's settings and effect live in one
   AddOn). MTF 1.3.0 to 1.5 drew the bar through Dyre's Toolkit's control
   engine (`CreateControlTracker`) at priority 10; Polymorph.lua, its widget,
@@ -381,7 +381,7 @@ feature set; do not add speculative features or frameworks without agreement.
   Spells, Macros, Announce, ClassData, Owners, Control) from ../DyresToolkit
   when that folder is there, else from the copy in tests/toolkit (CI has
   only this repository); its first line says which. No test compares shared files
-  byte for byte (John: "that's a stupid thing to test for a shared
+  byte for byte (Dyre: "that's a stupid thing to test for a shared
   resource"); refresh the copy when a toolkit change matters to CI.
   tests/test_*.py cover the release helpers in scripts/. .github/workflows/
   holds CI, opt-in publishing, and the approval gate check.

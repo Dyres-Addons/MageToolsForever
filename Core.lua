@@ -37,7 +37,7 @@ local function Metadata(field)
     end
 end
 
--- Dyre's Toolkit 2.14.0's "Welcome messages at login" (John, 2026-11-23:
+-- Dyre's Toolkit 2.14.0's "Welcome messages at login" (Dyre, 2026-11-23:
 -- "toggle off our welcome messages unless there is an error/problem").
 -- Without ShowWelcome (an older Toolkit, or none), the banner shows.
 local function WelcomeHidden()
@@ -112,7 +112,7 @@ MTF.DEFAULT_SCALE = 100
 
 -- The bars' layout (MTF 1.8.0; a CurseForge player asked: "Is it possible to
 -- add an option to change the portal and conjure bars from horizontal to
--- vertical?"; John, 2026-11-27: "Yes, Toolkit feature"): Dyre's Toolkit
+-- vertical?"; Dyre, 2026-11-27: "Yes, Toolkit feature"): Dyre's Toolkit
 -- 2.18.0's button bars place the buttons as a row or a column and save the
 -- choice as the widget store's `orientation`. With an older Toolkit, the bars
 -- stay rows, placed by MTF as before.
@@ -142,7 +142,7 @@ end
 -- Water, the whole list: "10 Conjured Fresh Water and 10 Conjured Bread"), %T
 -- the player's full name. The portal group message and the teleport emote: %D
 -- the city; in the emote, %Z your zone as it is sent and %T your name. Emotes
--- start with your name. The defaults name no AddOn (John, 2026-11-28: a
+-- start with your name. The defaults name no AddOn (Dyre, 2026-11-28: a
 -- player uninstalled WTF over messages that "advertised the addon"; "Tone down
 -- the flair a bit too").
 MTF.ANNOUNCE_MAX_LENGTH = 255
@@ -205,7 +205,7 @@ end
 -- 1.2.0: MTF depends on them, so players get them on their other classes too;
 -- CurseForge installs them with MTF). The TOC lists them as OptionalDeps, so
 -- MTF loads without them and says once per session what to install or enable.
--- Dyre's Debuff Tracker draws the Polymorph bar since 1.6.0 (John, 2026-11-20:
+-- Dyre's Debuff Tracker draws the Polymorph bar since 1.6.0 (Dyre, 2026-11-20:
 -- "Yes, move it"; a feature's settings and effect live in one AddOn).
 MTF.COMPANIONS = {
     {addon = "DyresShieldsUp", title = "Dyre's Shields Up", what = "the shield display"},
@@ -490,7 +490,7 @@ local function RegisterWithToolkit()
     })
 end
 
--- Dyre's Toolkit Profile (Toolkit 2.10.0; John, 2026-11-17: "one place to go
+-- Dyre's Toolkit Profile (Toolkit 2.10.0; Dyre, 2026-11-17: "one place to go
 -- to persist your profile"). MTF keeps its live settings in MageToolsForeverDB;
 -- the Toolkit keeps this character's copy, copies from another character or
 -- the Defaults, and exports and imports it. Not in the profile (per

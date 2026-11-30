@@ -294,7 +294,7 @@ end
 
 -- focusWorks ----------------------------------------------------------------------
 
--- Whether this client has a focus target (rule from WTF and MTF; John, WTF
+-- Whether this client has a focus target (rule from WTF and MTF; Dyre, WTF
 -- 1.3.3: "@focus and /focus do not work in era"; in client on Era, /focus
 -- leaves UnitExists("focus") false and [@focus,exists] false, with no error,
 -- and no API tells). One flag for every Dyre's AddOn (coordinator-approved

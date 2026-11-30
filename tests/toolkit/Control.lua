@@ -115,7 +115,7 @@ end
 --              mouse only with a click to make or while unlocked (MTF's)
 --   fixedClick "polymorph": the slot's click is set once, out of combat,
 --              from when you know that spell, never per cast (MTF 1.3.4;
---              John, 2026-11-15: a Polymorph first cast in combat had no
+--              Dyre, 2026-11-15: a Polymorph first cast in combat had no
 --              click). The slot shows by a state driver while you have a
 --              live hostile focus, and the row then shows, dimmed, with
 --              your focus's name, so no click area is invisible. The click
@@ -320,7 +320,7 @@ function DyresToolkit.CreateControlTracker(spec)
     end
 
     -- A click casts the spell you learned (the def's first ID), never a
-    -- variant from a deciphered scroll (Polymorph: Pig, the watermelon): John,
+    -- variant from a deciphered scroll (Polymorph: Pig, the watermelon): Dyre,
     -- 2026-11-15, "the scrolls are in limited supply", and a variant's recast
     -- has a strong chance of not working.
     local function ClickSpell(def)
@@ -695,7 +695,7 @@ function DyresToolkit.CreateControlTracker(spec)
         return row
     end
 
-    -- The Focus box (WTF, John 1.3.1): a fixed secure button above the rows
+    -- The Focus box (WTF, Dyre 1.3.1): a fixed secure button above the rows
     -- whose only click casts its spell on your focus, so it can never cast on
     -- another mob, also when your focus changes in combat. A secure frame's
     -- visibility can follow only unit conditions, so it shows while you have
@@ -831,7 +831,7 @@ function DyresToolkit.CreateControlTracker(spec)
     -- At the start of a cast (author-approved), as the other group messages
     -- go; %M is the marker's code for a cast at the mob the macro marks.
     local function AnnounceCast(spell, targetName, atFocus)
-        -- 2.17.0 (John, 2026-11-27: "if the polymorph bar/macro master switch
+        -- 2.17.0 (Dyre, 2026-11-27: "if the polymorph bar/macro master switch
         -- is off, disable all the functionality, not just the bar"): the
         -- master off stops the announcements too. The claim stays (off means
         -- off, not "let another AddOn do it").
@@ -979,7 +979,7 @@ function DyresToolkit.CreateControlTracker(spec)
 
     -- Out of combat only, and only while this AddOn owns the class's macros
     -- (another owner keeps them: nothing is deleted). Off deletes ours, and so
-    -- does the master switch off (2.17.0, John: "disable all the
+    -- does the master switch off (2.17.0, Dyre: "disable all the
     -- functionality"); turned on again, they are written again.
     function tracker:ApplyMacros()
         if not macroDefs or not Owns("macros") then

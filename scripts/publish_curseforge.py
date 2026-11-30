@@ -34,7 +34,7 @@ RECEIPT_NAME = "curseforge-upload.json"
 # CurseForge, so the app installs them with MTF (author, 1.2.0). The TOC needs
 # the toolkit and lists the others as OptionalDeps, so MTF still loads without
 # them and says what to install. Dyre's Debuff Tracker (project 1777574) draws
-# the Polymorph bar since 1.6.0 (John, 2026-11-20: "Yes, move it").
+# the Polymorph bar since 1.6.0 (Dyre, 2026-11-20: "Yes, move it").
 RELATIONS = {"projects": [{"slug": "dyres-toolkit", "type": "requiredDependency"},
                           {"slug": "dyres-shields-up", "type": "requiredDependency"},
                           {"slug": "dyres-buff-reminders", "type": "requiredDependency"},

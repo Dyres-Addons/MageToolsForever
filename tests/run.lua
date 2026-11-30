@@ -1031,7 +1031,7 @@ local function fixture(options)
     end
 
     for _, name in ipairs(options.remove or {}) do env[name] = nil end
-    -- options.noFocus: Classic Era, whose client keeps no focus unit (John's
+    -- options.noFocus: Classic Era, whose client keeps no focus unit (Dyre's
     -- probe: after /focus, UnitExists("focus") is false).
     if options.noFocus then
         local unitExists = env.UnitExists
@@ -1462,7 +1462,7 @@ test("the share stack size setting changes the trade", function()
     equal(state.mtf.db.conjure.shareSize, 20, "at most 20")
 end)
 test("the share stack size slider has the Toolkit's gold mark at its default", function()
-    -- John: "set notches on the sliders default values".
+    -- Dyre: "set notches on the sliders default values".
     local state = mage()
     local mark
     for _, initializer in ipairs(state.categories.Conjure.initializers) do
@@ -2208,7 +2208,7 @@ local function same(actual, expected, what)
     end
 end
 
--- Polymorph moved to Dyre's Debuff Tracker (1.6.0; John, 2026-11-20) -------------------
+-- Polymorph moved to Dyre's Debuff Tracker (1.6.0; Dyre, 2026-11-20) -------------------
 
 local POLYMORPH = 118
 local INSTALL_DDT = "MTF: Install Dyre's Debuff Tracker from CurseForge for the Polymorph bar."
@@ -2310,7 +2310,7 @@ test("MTF 1.2.3's own focus flag is carried to the Toolkit once, then cleared", 
 end)
 
 test("the login banner follows the Toolkit's welcome switch", function()
-    -- John, 2026-11-23: "toggle off our welcome messages unless there is an error/problem".
+    -- Dyre, 2026-11-23: "toggle off our welcome messages unless there is an error/problem".
     local banner = " by Dyre"
     for _, options in ipairs({{noToolkit = true}, {welcome = "none"}, {welcome = true}}) do
         local state = mage(options)
@@ -2462,7 +2462,7 @@ local function writtenMacroText()
     return texts
 end
 test("MTF's macros use /use, never /cast, and every @focus tests harm, noharm, or dead", function()
-    -- Author: "use /use instead of cast; every character counts". John, 2026-11-12:
+    -- Author: "use /use instead of cast; every character counts". Dyre, 2026-11-12:
     -- "exists is a no-op, drop it": harm is false with no unit. So every @focus
     -- clause must test the unit with harm, noharm, or dead, never stand alone.
     local texts = writtenMacroText()
@@ -2499,7 +2499,7 @@ test("the settings have a main page and a page per module", function()
     equal(main.parent, state.categories["Dyre's AddOns"], "under Dyre's Toolkit's home")
     equal(state.registered, state.categories["Dyre's AddOns"])
     equal(main.initializers[1].setting.variable, "MTF_CONJURE_ENABLED")
-    -- One plain sentence (John, 2026-11-27: the follow-on text was "clearly not meant for users").
+    -- One plain sentence (Dyre, 2026-11-27: the follow-on text was "clearly not meant for users").
     equal(main.initializers[1].tooltip,
         "A bar with water, food, and mana gem buttons: left-click uses or trades, right-click conjures.")
     equal(main.initializers[2].setting.variable, "MTF_PORTALS_ENABLED")
@@ -2574,7 +2574,7 @@ test("the Shield display, Reminders, Chimes, and Polymorph pages link to their D
     contains(alone.last(), "Install Dyre's Debuff Tracker from CurseForge for the Polymorph bar.")
 end)
 test("the companion pages show the companions' own settings through the Toolkit", function()
-    -- John, 2026-11-26: "surface every setting in the wrapped addon's settings, and just
+    -- Dyre, 2026-11-26: "surface every setting in the wrapped addon's settings, and just
     -- pass-through the setting to the wrapped addon".
     local function buttons(page)
         local found = 0
@@ -2621,7 +2621,7 @@ test("the companion pages show the companions' own settings through the Toolkit"
         equal(buttons(rows.categories[entry[1]]), 0, entry[1] .. ": no link drawn by MTF")
     end
     equal(rows.pageCalls[1].opts.link.missing, "Install Dyre's Shields Up from CurseForge for the shield display.")
-    -- John, 2026-11-27: "add a primer-text to tell people what they get if they install it".
+    -- Dyre, 2026-11-27: "add a primer-text to tell people what they get if they install it".
     local primers = {
         {"Ice Barrier, Mana Shield, Fire Ward, and Frost Ward", "Install Dyre's Shields Up from CurseForge."},
         {"Arcane Intellect, your armor", "Install Dyre's Buff Reminders from CurseForge."},
@@ -2677,7 +2677,7 @@ test("the companion pages show the companions' own settings through the Toolkit"
     end
 end)
 test("each companion's top switch is on MTF's top page, the rest on its own page", function()
-    -- John, 2026-11-27: "the top-level disable for each section should be on the top-level MTF panel".
+    -- Dyre, 2026-11-27: "the top-level disable for each section should be on the top-level MTF panel".
     local want = {
         {"Shield display", "DyresShieldsUp", "shield"},
         {"Reminders", "DyresBuffReminders", "reminders"},
@@ -2723,7 +2723,7 @@ test("each companion's top switch is on MTF's top page, the rest on its own page
     end
 end)
 test("each companion page and its link take the owner's name for the section", function()
-    -- John, 2026-11-27: "let's have the same name used consistently everywhere".
+    -- Dyre, 2026-11-27: "let's have the same name used consistently everywhere".
     local titles = {DyresShieldsUp = {shield = "Shields"}, DyresBuffReminders = {reminders = "Buffs",
         chimes = "Cooldowns", procs = "Proc alerts"}, DyresDebuffTracker = {cues = "Chill", control = "Crowd control"}}
     local state = mage({sections = "link", sectionTitles = titles})
@@ -2762,7 +2762,7 @@ test("each companion page and its link take the owner's name for the section", f
     end
 end)
 test("the conjure and portal bars' rows are greyed while the bar is off", function()
-    -- John, 2026-11-27: "when the top-level is off, the settings that are controlling a disabled
+    -- Dyre, 2026-11-27: "when the top-level is off, the settings that are controlling a disabled
     -- feature should be disabled too".
     local state = mage()
     local function rows(title)
@@ -2828,7 +2828,7 @@ local function hasBarLayout(state)
     return type(state.toolkit.BAR_LAYOUT_VERSION) == "number"
 end
 test("Layout Vertical stacks each bar's buttons top to bottom, in the same order, from the bar's center", function()
-    -- A CurseForge player asked; John, 2026-11-27: "Yes, Toolkit feature".
+    -- A CurseForge player asked; Dyre, 2026-11-27: "Yes, Toolkit feature".
     local state = mage({known = {[TELEPORT_STORMWIND] = true, [TELEPORT_IRONFORGE] = true, [PORTAL_IRONFORGE] = true},
         db = {conjure = {position = {point = "CENTER", relativePoint = "BOTTOMLEFT", x = 700, y = 300}},
             portals = {position = {point = "CENTER", relativePoint = "BOTTOMLEFT", x = 200, y = 150}}}})
@@ -2950,7 +2950,7 @@ test("a vertical bar's tooltips go beside it, on the side with more room", funct
     equal(anchor(portal), "ANCHOR_LEFT", "a bar on the right: to its left")
 end)
 test("every tooltip MTF writes is one plain sentence", function()
-    -- John, 2026-11-27: "every one of the tooltips seems to start with a good one sentence
+    -- Dyre, 2026-11-27: "every one of the tooltips seems to start with a good one sentence
     -- description, but then has nonsensical follow-on text that is clearly not meant for users".
     -- Only "Keep conjure macros" keeps a short second sentence: turning it off deletes the macros.
     local state = mage({companions = {"DyresShieldsUp", "DyresBuffReminders", "DyresDebuffTracker"}})
@@ -3031,7 +3031,7 @@ test("without the Settings API MTF runs and /mtf explains", function()
     contains(state.last(), "settings page is unavailable")
 end)
 
--- Dyre's Toolkit Profile (Toolkit 2.10.0; John, 2026-11-17) ------------------------
+-- Dyre's Toolkit Profile (Toolkit 2.10.0; Dyre, 2026-11-17) ------------------------
 
 local OTHER = "Janelle - Forever"
 
