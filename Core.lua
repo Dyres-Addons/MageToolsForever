@@ -286,6 +286,19 @@ local function SanitizePosition(position)
         x = position.x, y = position.y}
 end
 
+-- A bar's opacity in percent (Dyre's Toolkit 2.19.0's "Opacity out of combat"
+-- and "Opacity in combat", saved in the widget's store as opacityOut and
+-- opacityIn): a number is clamped to 0-100 on steps of 5, as the Toolkit's
+-- OpacityNumber does; anything else is nil, and the Toolkit uses its default.
+local OPACITY = {min = 0, max = 100, step = 5}
+function MTF.SanitizeOpacity(value)
+    if type(value) ~= "number" or value ~= value then
+        return nil
+    end
+    local stepped = OPACITY.min + math.floor((value - OPACITY.min) / OPACITY.step + 0.5) * OPACITY.step
+    return math.max(OPACITY.min, math.min(OPACITY.max, stepped))
+end
+
 function MTF.SanitizeDB(db)
     if type(db) ~= "table" then
         db = {}
@@ -301,6 +314,8 @@ function MTF.SanitizeDB(db)
         scale = MTF.SanitizeScale(conjure.scale),
         -- Dyre's Toolkit 2.18.0's bar layout: "vertical", else a row (nil).
         orientation = conjure.orientation == "vertical" and "vertical" or nil,
+        opacityOut = MTF.SanitizeOpacity(conjure.opacityOut),
+        opacityIn = MTF.SanitizeOpacity(conjure.opacityIn),
     }
     local portals = type(db.portals) == "table" and db.portals or {}
     db.portals = {
@@ -308,6 +323,8 @@ function MTF.SanitizeDB(db)
         position = SanitizePosition(portals.position),
         scale = MTF.SanitizeScale(portals.scale),
         orientation = portals.orientation == "vertical" and "vertical" or nil,
+        opacityOut = MTF.SanitizeOpacity(portals.opacityOut),
+        opacityIn = MTF.SanitizeOpacity(portals.opacityIn),
     }
     -- MTF 1.5 and older drew the Polymorph bar: db.polymorph (enabled,
     -- position, scale, mark, macro, opacity, width, height, textScale) and

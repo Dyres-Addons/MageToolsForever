@@ -2896,6 +2896,46 @@ test("Layout is saved as vertical or nothing", function()
     equal(db.conjure.orientation, nil)
     equal(db.portals.orientation, nil)
 end)
+-- Dyre's Toolkit 2.19.0's bar opacity sliders save into the widget's store
+-- (db.conjure, db.portals): opacityOut and opacityIn. A CurseForge player
+-- found them back at 100 after a reload, as SanitizeDB dropped them.
+test("the bars' opacity in and out of combat survives a reload and travels in the profile", function()
+    local saved = {conjure = {opacityOut = 60, opacityIn = 20}, portals = {opacityOut = 45, opacityIn = 0}}
+    local state = mage({known = {[TELEPORT_STORMWIND] = true}, db = saved})
+    equal(state.mtf.db.conjure.opacityOut, 60, "kept by SanitizeDB")
+    equal(state.mtf.db.conjure.opacityIn, 20)
+    equal(state.mtf.db.portals.opacityOut, 45)
+    equal(state.mtf.db.portals.opacityIn, 0, "0 is a real choice")
+    local again = state.mtf.SanitizeDB(state.mtf.db)
+    equal(again.conjure.opacityIn, 20, "a second repair keeps them too")
+    equal(again.portals.opacityOut, 45)
+    local part = state.env.DyresToolkitDB.profiles["Dyre - Forever"].parts.MageToolsForever
+    equal(part.conjure.opacityIn, 20, "in the profile")
+    equal(part.portals.opacityOut, 45)
+    if type(state.toolkit.BAR_OPACITY_VERSION) ~= "number" then return end
+    local conjure, portals = state.env.MageToolsForeverConjure, state.env.MageToolsForeverPortals
+    equal(conjure:GetAlpha(), 0.6, "the conjure bar shows its out-of-combat opacity")
+    equal(portals:GetAlpha(), 0.45)
+    state.combat = true
+    state.emit("PLAYER_REGEN_DISABLED")
+    equal(conjure:GetAlpha(), 0.2, "and its in-combat opacity")
+    equal(portals:GetAlpha(), 0)
+    state.combat = false
+    state.emit("PLAYER_REGEN_ENABLED")
+    equal(conjure:GetAlpha(), 0.6, "back after combat")
+end)
+test("a bad saved opacity is clamped like the Toolkit's, or dropped", function()
+    local db = mage().mtf.SanitizeDB({conjure = {opacityOut = "50", opacityIn = 0 / 0},
+        portals = {opacityOut = -5, opacityIn = 500}})
+    equal(db.conjure.opacityOut, nil, "a string")
+    equal(db.conjure.opacityIn, nil, "NaN")
+    equal(db.portals.opacityOut, 0)
+    equal(db.portals.opacityIn, 100)
+    equal(mage().mtf.SanitizeDB({conjure = {opacityIn = 42}}).conjure.opacityIn, 40, "on steps of 5")
+    local fresh = mage().mtf.SanitizeDB({})
+    equal(fresh.conjure.opacityOut, nil, "nil: the Toolkit's default")
+    equal(fresh.portals.opacityIn, nil)
+end)
 test("a Layout change in combat waits for combat to end", function()
     local state = mage({known = {[TELEPORT_STORMWIND] = true, [TELEPORT_IRONFORGE] = true}})
     if not hasBarLayout(state) then return end

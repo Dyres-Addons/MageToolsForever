@@ -4,6 +4,11 @@ Player-facing changes for each Mage Tools Forever release, newest first. The
 release builder copies the section for the TOC version into the GitHub release
 notes and the CurseForge changelog, and fails if that section is missing.
 
+## 1.8.2
+### Fixes
+
+- The Conjure and Portal bars now keep their in-combat and out-of-combat opacity after a reload or relog. Before this fix, both went back to 100% every time you logged in. Thanks to user_kegtgryr84rvp31h on CurseForge for the report!
+
 ## 1.8.1
 
 ### Other changes

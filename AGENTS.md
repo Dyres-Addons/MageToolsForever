@@ -199,6 +199,13 @@ feature set; do not add speculative features or frameworks without agreement.
   (`MTF.BarTooltipAnchor`). Nothing else depends on the layout: the bars
   have no menus or flyouts, the Food & Water icon is split inside its
   button, and the unlocked outline follows the bar's size.
+- Bar opacity (Dyre, 2026-12-01: "Yes, fix all four", after a CurseForge
+  player found the sliders back at 100): Dyre's Toolkit 2.19.0's "Opacity out
+  of combat" and "Opacity in combat" save `opacityOut` and `opacityIn` in the
+  widget's store (`conjure`, `portals`; the bars have no Opacity size).
+  `SanitizeDB` keeps them (`MTF.SanitizeOpacity`, as the Toolkit's
+  `OpacityNumber`: a number clamped to 0-100 on steps of 5, else nil for the
+  Toolkit's default), so they survive a reload and are in the profile.
 - Mana gems (author-approved): like WTF's Healthstones without trading.
   Left- and middle-click use your best gem; right-click conjures the best rank
   you do not carry (each rank is unique in your bags). Before a gem rank is
