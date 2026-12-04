@@ -87,7 +87,7 @@ Some of it comes from my other AddOns that work for every class: Dyre's Shields 
 - Arcane Intellect also checks the group members who use mana.
 - There's a reminder for **Dampen Magic** or **Amplify Magic** too. It's off until you turn it on.
 - After you learn Arcane Brilliance, you get a count of your **Arcane Powder**.
-- **Cooldown chimes** play a sound just before Blink, Frost Nova, Counterspell, and your other key spells are ready.
+- **Cooldown chimes** play a sound just before Blink, Frost Nova, Counterspell, and your other key spells are ready. An Ice Lance chime is there too, off at first. Text to Speech can say any words you type for each chime, like "Lance".
 
 ### Procs, with Dyre's Buff Reminders and Dyre's Debuff Tracker installed
 - **Missile Barrage** and **Fingers of Frost** each show an arc on each side of your character and play a sound. **Clearcasting** can play a sound too.
@@ -98,7 +98,7 @@ Some of it comes from my other AddOns that work for every class: Dyre's Shields 
 ### Crowd control, with Dyre's Debuff Tracker installed
 - The **Polymorph bar** shows the time left on your sheep, and it empties if the sheep breaks early.
 - Dyre's Debuff Tracker keeps a **! Polymorph** macro up to date for you, and it can tell your group when you sheep a target.
-- It also tracks the burn damage from your Fireball, Pyroblast, and Frostfire Bolt on every mob.
+- It also counts the burn damage from your Fireball, Pyroblast, and Frostfire Bolt in damage to come and DIES. Turn on **Side-effect DoTs** to see those burns in the DoT tracker too.
 
 ### Moving frames
 - Type `/mtf unlock`, or click Dyre's Toolkit's minimap button, and drag any frame over a grid.

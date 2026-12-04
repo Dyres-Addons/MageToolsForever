@@ -2407,6 +2407,38 @@ test("a drag that starts on a conjure or portal button drags its bar", function(
     equal(water.scripts.PostClick ~= nil, true, "the buttons still click")
 end)
 
+test("the conjure and portal bars stay where you put them across relogs, in both layouts", function()
+    local function copy(value)
+        if type(value) ~= "table" then return value end
+        local out = {}
+        for key, item in pairs(value) do out[key] = copy(item) end
+        return out
+    end
+    local function near(a, b, what) equal(math.abs(a - b) < 0.01, true, what .. ": " .. a .. " vs " .. b) end
+    local known = {[TELEPORT_STORMWIND] = true, [TELEPORT_IRONFORGE] = true, [PORTAL_IRONFORGE] = true}
+    for _, orientation in ipairs({false, "vertical"}) do
+        local db = {conjure = {position = {point = "CENTER", relativePoint = "BOTTOMLEFT", x = 700, y = 300},
+            orientation = orientation or nil},
+            portals = {position = {point = "CENTER", relativePoint = "BOTTOMLEFT", x = 200, y = 150},
+            orientation = orientation or nil}}
+        local first = mage({known = copy(known), db = db})
+        local cx, cy = first.absCenter(first.env.MageToolsForeverConjure)
+        local px, py = first.absCenter(first.env.MageToolsForeverPortals)
+        local saved = copy(first.mtf.db)
+        for relog = 1, 3 do
+            local again = mage({known = copy(known), db = saved})
+            local label = tostring(orientation or "horizontal") .. " relog " .. relog
+            local x, y = again.absCenter(again.env.MageToolsForeverConjure)
+            near(x, cx, label .. ": conjure x")
+            near(y, cy, label .. ": conjure y")
+            x, y = again.absCenter(again.env.MageToolsForeverPortals)
+            near(x, px, label .. ": portals x")
+            near(y, py, label .. ": portals y")
+            saved = copy(again.mtf.db)
+        end
+    end
+end)
+
 test("the conjure and portal bars resize from their centers, and their Bar size has a mark at 100", function()
     local here = {point = "CENTER", relativePoint = "BOTTOMLEFT", x = 700, y = 300}
     local state = mage({known = {[TELEPORT_STORMWIND] = true},
