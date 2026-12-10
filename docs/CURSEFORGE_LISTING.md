@@ -30,15 +30,15 @@ Upload these from `artwork/screenshots/`, with these captions:
 
 | File | Caption |
 | --- | --- |
-| conjure-bar.png | The conjure bar: Water, Food, Food & Water, and Mana Gem. |
+| conjure-bar.png | The conjure bar: Water, Food, Food & Water, and Mana Gem. In combat, food and water grey out, and your mana gem stays ready. |
 | portal-bar.png | The portal bar: every teleport and portal you know, with your runes. |
+| polymorph-bar.png | The Polymorph bar, with Dyre's Debuff Tracker installed: your sheep's time left, and a click sheeps your focus again. |
 | settings-conjure.png | Conjure settings: macros, share stack size, and bar size. |
 | settings-announce.png | Every whisper, group message, and emote, each with its own switch and text. |
 
 Not in the gallery since 1.2.0 (they show features that moved, or the old
 lock and grid switches): shield-display.png, settings-shield.png,
-settings-chimes-sounds.png, settings-main.png, and unlocked-grid.png; since
-1.6.0, polymorph-bar.png (Dyre's Debuff Tracker's bar now). Retake
+settings-chimes-sounds.png, settings-main.png, and unlocked-grid.png. Retake
 settings-main.png (the main page now has two switches) and unlocked-grid.png
 (Dyre's Toolkit's grid with the conjure and portal bars) before adding them
 again.

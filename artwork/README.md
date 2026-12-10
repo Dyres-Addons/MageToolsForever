@@ -29,11 +29,17 @@ In-game captures by the author on the Forever beta client, saved as PNG:
 
 - `screenshots/shield-display.png`: the shield display with its crescents,
   absorb amount, and shield icons.
-- `screenshots/conjure-bar.png`: the conjure bar with Water, Food, Food &
-  Water, and Mana Gem buttons.
+- `screenshots/conjure-bar.png` (2026-12-08, a composite of two captures on
+  WoW: Forever): the conjure bar with Water, Food, Food & Water, and Mana Gem
+  buttons, out of combat and in combat, where the three food and drink icons
+  are grey and the gem stays in color. Gold titles in Georgia, captions in
+  Segoe UI, built with the Windows imaging API. It replaced a single shot
+  of the bar.
 - `screenshots/portal-bar.png`: the portal bar, with rune counts.
-- `screenshots/polymorph-bar.png`: the Polymorph bar on a sheeped mob, with
-  its time left.
+- `screenshots/polymorph-bar.png` (2026-12-09): Dyre's Debuff Tracker's
+  Polymorph bar on a sheeped Dragonmaw Bonewarder, 7 s left, with the
+  bar's click tooltip and the game's aura tooltip. It replaced an older,
+  bar-only shot.
 - `screenshots/unlocked-grid.png`: `/mtf unlock`: the alignment grid with
   its red center lines, the frames outlined to drag, and the Polymorph bar
   and buff reminders as samples.

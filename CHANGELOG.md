@@ -4,6 +4,12 @@ Player-facing changes for each Mage Tools Forever release, newest first. The
 release builder copies the section for the TOC version into the GitHub release
 notes and the CurseForge changelog, and fails if that section is missing.
 
+## 1.9.0
+### Features
+
+- In combat, the Water, Food, and Food & Water buttons now go grey, because the game won't let you eat or drink in a fight. They light up again when combat ends. The Mana Gem button stays lit, since that's when you use a gem. Thanks to a player on CurseForge for the idea!
+- The Mana Gem button now shows a cooldown sweep after you use a gem. All mana gems share one cooldown, so the next gem isn't ready at once, and now the button says so. Thanks to a player on CurseForge for this one too!
+
 ## 1.8.2
 ### Fixes
 

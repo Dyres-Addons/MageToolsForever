@@ -82,6 +82,8 @@ top to bottom (**Vertical**; Dyre's Toolkit 2.18.0 or later); see
   rank you don't carry (you can carry one of each).
 - Before you learn Conjure Mana Agate (level 28), the button is greyed out and
   tells you when it comes.
+- After you use a gem, the button shows a cooldown sweep. All mana gems share
+  one cooldown, so this tells you when the next one is ready.
 
 **Macros for your action bars:** MTF keeps **! Water**, **! Food**,
 **! Food & Water**, and **! Mana Gem** in your character macros (each once you know its spell). Drag
@@ -91,7 +93,9 @@ remove them. (On Forever, `/click` macros do not press AddOn buttons, so these
 use the game's own `/use` and `/castsequence`.)
 
 The game lets the buttons change only out of combat, so a target or bag change
-in combat updates them when combat ends.
+in combat updates them when combat ends. In combat, the Water, Food, and
+Food & Water buttons go grey, because the game won't let you eat or drink in a
+fight. The Mana Gem button stays in color.
 
 ## Portals
 

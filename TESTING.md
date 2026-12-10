@@ -83,6 +83,13 @@ ubuntu-24.04's `lua5.1` package and native `python3`.
       left-click drinks and opens no trade. The tooltip lines follow the setting.
 - [ ] Below level 28 the gem button is greyed out and says level 28; no
       "! Mana Gem" macro.
+- [ ] In combat, the Water, Food, and Food & Water icons (both halves) turn
+      grey, and they come back when combat ends; the Mana Gem icon stays in
+      color. The buttons still work in combat as before.
+- [ ] After you use a mana gem, the Mana Gem button shows a cooldown sweep for
+      the shared gem cooldown, also when used in combat; with no gem carried, no
+      sweep. `/mtf debug_conjure` shows the gem cooldown line ("secret" when
+      the client hides the values in combat).
 - [ ] "! Water" and "! Food" appear in your character macros; left-click uses,
       right-click conjures, also as a keybind.
 - [ ] Portal bar: one button per known teleport and portal, teleports first,

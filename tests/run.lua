@@ -79,7 +79,7 @@ local function fixture(options)
     options = options or {}
     local state = {frames = {}, messages = {}, now = 100, combat = false, cursor = nil,
         deleteBlocked = false, secrets = {}, settings = {}, categories = {}, opened = nil,
-        notified = {}, known = options.known or {}, carried = options.carried or {}, sent = {},
+        notified = {}, known = options.known or {}, carried = options.carried or {}, sent = {}, itemCooldowns = {},
         group = options.group, tooltip = {}}
     -- bags[bag] = {size, family, items = {[slot] = {itemID, stackCount, isLocked}}}
     state.bags = options.bags or {
@@ -493,6 +493,12 @@ local function fixture(options)
         return container and container.items[slot]
     end
     env.C_Container = {
+        -- itemCooldowns[itemID] = {start, duration, enable}; ready is 0, 0, true.
+        GetItemCooldown = function(itemID)
+            local cooldown = state.itemCooldowns[itemID]
+            if cooldown then return cooldown[1], cooldown[2], cooldown[3] end
+            return 0, 0, true
+        end,
         GetContainerNumSlots = function(bag) return state.bags[bag] and state.bags[bag].size or 0 end,
         GetContainerNumFreeSlots = function(bag)
             local container = state.bags[bag]
@@ -809,6 +815,9 @@ local function fixture(options)
         end
         function object:SetClipsChildren(value) self.clips = value end
         function object:SetDesaturated(value) self.desaturated = value == true end
+        -- A Cooldown frame keeps what it was handed, unread, so secrets pass through.
+        function object:SetCooldown(start, duration) self.cooldownSet = {start, duration} end
+        function object:Clear() self.cooldownSet = nil end
         function object:EnableMouse(value)
             if state.combat and self.protected then error("EnableMouse in combat") end
             self.mouse = value == true
@@ -1871,6 +1880,93 @@ test("mana gems: right-click conjures one you do not carry; left-click uses your
     state.clear()
     state.clickButton(GEM_BUTTON, "RightButton")
     equal(state.last(), "MTF: You already carry every mana gem you can conjure.")
+end)
+
+test("in combat the food and drink icons fade, and the Mana Gem never does", function()
+    local state = mage({known = {[5504] = true, [587] = true, [759] = true}})
+    local water, food, both, gem = state.env[WATER_BUTTON], state.env[FOOD_BUTTON], state.env[BOTH_BUTTON],
+        state.env[GEM_BUTTON]
+    for _, texture in ipairs({water.icon, food.icon, both.icon, both.icon2, gem.icon}) do
+        equal(texture.desaturated, false, "ready out of combat")
+    end
+    local before = {}
+    for key, value in pairs(water.attributes) do before[key] = value end
+    -- InCombatLockdown is still false while PLAYER_REGEN_DISABLED is handled.
+    state.emit("PLAYER_REGEN_DISABLED")
+    state.combat = true
+    equal(water.icon.desaturated, true, "you cannot drink in combat")
+    equal(food.icon.desaturated, true)
+    equal(both.icon.desaturated, true)
+    equal(both.icon2.desaturated, true)
+    equal(gem.icon.desaturated, false, "you use a gem in combat")
+    for key, value in pairs(before) do equal(water.attributes[key], value, "no secure change: " .. key) end
+    for key in pairs(water.attributes) do equal(before[key] ~= nil, true, "no new attribute: " .. key) end
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(water.icon.desaturated, true, "a bag change in combat keeps them faded")
+    state.combat = false
+    state.emit("PLAYER_REGEN_ENABLED")
+    equal(water.icon.desaturated, false, "back after combat")
+    equal(both.icon2.desaturated, false)
+    equal(gem.icon.desaturated, false)
+end)
+test("an icon with no known rank stays faded out of combat, and the gem fades only for that", function()
+    local state = mage({known = {[5504] = true, [587] = false, [597] = false, [990] = false}})
+    equal(state.env[WATER_BUTTON].icon.desaturated, false)
+    equal(state.env[FOOD_BUTTON].icon.desaturated, true, "no food rank known")
+    equal(state.env[GEM_BUTTON].icon.desaturated, true, "no gem rank known")
+    state.emit("PLAYER_REGEN_DISABLED")
+    state.combat = true
+    state.combat = false
+    state.emit("PLAYER_REGEN_ENABLED")
+    equal(state.env[FOOD_BUTTON].icon.desaturated, true, "still faded after combat")
+    equal(state.env[WATER_BUTTON].icon.desaturated, false)
+end)
+test("the Mana Gem shows the gems' shared cooldown, and none with no gem", function()
+    local state = mage({known = {[759] = true}})
+    local gem = state.env[GEM_BUTTON]
+    equal(gem.cooldown.template, "CooldownFrameTemplate")
+    equal(gem.cooldown.cooldownSet, nil, "no gem carried")
+    state.put(0, 1, 5514, 1)
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(gem.cooldown.cooldownSet, nil, "ready")
+    state.itemCooldowns[5514] = {150, 120, true}
+    state.emit("BAG_UPDATE_COOLDOWN")
+    equal(gem.cooldown.cooldownSet[1], 150, "set from the API")
+    equal(gem.cooldown.cooldownSet[2], 120)
+    state.itemCooldowns[5514] = {150, 120, 0}
+    state.emit("BAG_UPDATE_COOLDOWN")
+    equal(gem.cooldown.cooldownSet, nil, "not enabled")
+    state.itemCooldowns[5514] = {150, 120, 1}
+    state.emit("BAG_UPDATE_COOLDOWN")
+    equal(gem.cooldown.cooldownSet[1], 150)
+    equal(gem.cooldown.cooldownSet[2], 120)
+    state.bags[0].items[1] = nil
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(gem.cooldown.cooldownSet, nil, "cleared with no gem")
+end)
+test("a secret gem cooldown in combat goes to the sweep unread", function()
+    local state = mage({known = {[759] = true}})
+    local gem = state.env[GEM_BUTTON]
+    state.put(0, 1, 5514, 1)
+    state.emit("BAG_UPDATE_DELAYED")
+    state.emit("PLAYER_REGEN_DISABLED")
+    state.combat = true
+    local start, duration, enable = secret(), secret(), secret()
+    state.secrets[start], state.secrets[duration], state.secrets[enable] = true, true, true
+    state.itemCooldowns[5514] = {start, duration, enable}
+    state.emit("BAG_UPDATE_COOLDOWN")
+    equal(rawequal(gem.cooldown.cooldownSet[1], start), true, "passed through")
+    equal(rawequal(gem.cooldown.cooldownSet[2], duration), true)
+    state.clear()
+    state.mtf.ReportConjureDebug()
+    local found = false
+    for _, message in ipairs(state.messages) do
+        if message:find("gemCooldown", 1, true) then
+            found = true
+            contains(message, "start=secret duration=secret enable=secret")
+        end
+    end
+    equal(found, true, "/mtf debug_conjure reports it")
 end)
 
 -- Conjure: macros and status ----------------------------------------------------

@@ -473,6 +473,70 @@ local function SetLeftActions(button, setAction, use)
     end
 end
 
+-- Eating and drinking are refused in combat, so the food and drink icons fade
+-- then (Dyre, 2026-12-08: a CurseForge player found buttons that look ready in
+-- combat confusing). A rank you do not know yet fades an icon too. The Mana Gem
+-- never fades in combat: you conjure it out of combat and use it in combat.
+-- Textures only, so this also runs in combat; no secure attribute changes.
+local FADE_IN_COMBAT = {water = true, food = true, both = true}
+local inCombat = false
+
+local function ShadeIcons(button)
+    local faded = button.unknown == true or (FADE_IN_COMBAT[button.kind] == true and inCombat)
+    button.icon:SetDesaturated(faded)
+    if button.icon2 then
+        button.icon2:SetDesaturated(faded)
+    end
+end
+
+local function ShadeAllIcons()
+    for _, kind in ipairs(BUTTON_ORDER) do
+        if buttons[kind] then
+            ShadeIcons(buttons[kind])
+        end
+    end
+end
+
+-- The Mana Gem's cooldown sweep: gems share one cooldown, so after you use one
+-- the next is not ready at once. The values may be secret in combat: they are
+-- passed to SetCooldown and read only when they are not secret.
+local function ItemCooldown(itemID)
+    if type(C_Container) == "table" and type(C_Container.GetItemCooldown) == "function" then
+        return C_Container.GetItemCooldown(itemID)
+    elseif type(GetItemCooldown) == "function" then
+        return GetItemCooldown(itemID)
+    end
+end
+
+local function ClearCooldown(cooldown)
+    if type(cooldown.Clear) == "function" then
+        cooldown:Clear()
+    else
+        cooldown:SetCooldown(0, 0)
+    end
+end
+
+local function UpdateGemCooldown()
+    local button = buttons.gem
+    if not button or not button.cooldown then
+        return
+    end
+    local gem = BestCarriedItem(GEMS)
+    if not gem then
+        ClearCooldown(button.cooldown)
+        return
+    end
+    local start, duration, enable = ItemCooldown(gem)
+    if MTF.IsSecret(start) or MTF.IsSecret(duration) or MTF.IsSecret(enable) then
+        button.cooldown:SetCooldown(start, duration)
+    elseif type(start) == "number" and type(duration) == "number" and duration > 0
+        and enable ~= false and enable ~= 0 then
+        button.cooldown:SetCooldown(start, duration)
+    else
+        ClearCooldown(button.cooldown)
+    end
+end
+
 local function ApplyFoodOrWater(kind, level, createRanks)
     local ranks = KINDS[kind].ranks
     local button = buttons[kind]
@@ -496,7 +560,8 @@ local function ApplyFoodOrWater(kind, level, createRanks)
     createRanks[kind] = rank
     local shownItem = button.tradeItem or (not level and own) or (rank and rank.item)
     button.icon:SetTexture(shownItem and C_Item.GetItemIconByID(shownItem) or KINDS[kind].icon)
-    button.icon:SetDesaturated(BestKnownRank(ranks) == nil)
+    button.unknown = BestKnownRank(ranks) == nil
+    ShadeIcons(button)
     local counted = level and button.tradeItem or own
     button.count:SetText(counted and Carried(counted) or "")
 end
@@ -524,9 +589,8 @@ local function ApplyBoth(level, createRanks)
     local shownFood = button.tradeItems.food or (not level and food) or (createRanks.food and createRanks.food.item)
     button.icon:SetTexture(shownWater and C_Item.GetItemIconByID(shownWater) or KINDS.water.icon)
     button.icon2:SetTexture(shownFood and C_Item.GetItemIconByID(shownFood) or KINDS.food.icon)
-    local unknown = BestKnownRank(WATER) == nil and BestKnownRank(FOOD) == nil
-    button.icon:SetDesaturated(unknown)
-    button.icon2:SetDesaturated(unknown)
+    button.unknown = BestKnownRank(WATER) == nil and BestKnownRank(FOOD) == nil
+    ShadeIcons(button)
     button.count:SetText("")
 end
 
@@ -543,7 +607,8 @@ local function ApplyGem(createRanks)
     local known = BestKnownRank(GEMS)
     local shownItem = own or (rank and rank.item) or (known and known.item)
     button.icon:SetTexture(shownItem and C_Item.GetItemIconByID(shownItem) or KINDS.gem.icon)
-    button.icon:SetDesaturated(known == nil)
+    button.unknown = known == nil
+    ShadeIcons(button)
     button.count:SetText(own and CountCarried(GEMS) or "")
 end
 
@@ -579,6 +644,7 @@ function MTF.RefreshConjure()
         return
     end
     ApplyActions()
+    UpdateGemCooldown()
     UpdateVisibility()
 end
 
@@ -1119,6 +1185,10 @@ local function CreateConjureButton(bar, name, kind)
         button.icon:SetAllPoints()
         button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     end
+    if kind == "gem" then
+        button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+        button.cooldown:SetAllPoints()
+    end
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     local border = CreateFrame("Frame", nil, button, "BackdropTemplate")
     border:SetPoint("TOPLEFT", -3, 3)
@@ -1190,7 +1260,17 @@ events:SetScript("OnEvent", function(_, event, ...)
             conjure.refused = true
         end
         return
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        -- InCombatLockdown is not yet true while this event is handled.
+        inCombat = true
+        ShadeAllIcons()
+        return
+    elseif event == "BAG_UPDATE_COOLDOWN" then
+        UpdateGemCooldown()
+        return
     elseif event == "PLAYER_REGEN_ENABLED" then
+        inCombat = false
+        ShadeAllIcons()
         if conjure.pending then
             MTF.RefreshConjure()
         end
@@ -1255,8 +1335,15 @@ function MTF.InitializeConjure()
     for _, event in ipairs({"BAG_UPDATE_DELAYED", "SPELLS_CHANGED", "PLAYER_TARGET_CHANGED",
         "PLAYER_REGEN_ENABLED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_UP", "TRADE_SHOW", "TRADE_CLOSED",
         "ITEM_LOCK_CHANGED",
-        "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "PLAYER_ENTERING_WORLD"}) do
+        "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED",
+        "BAG_UPDATE_COOLDOWN"}) do
         events:RegisterEvent(event)
+    end
+    -- A /reload in a fight starts in combat.
+    inCombat = InCombatLockdown() and true or false
+    if not inCombat and type(UnitAffectingCombat) == "function" then
+        local affecting = UnitAffectingCombat("player")
+        inCombat = not MTF.IsSecret(affecting) and affecting == true
     end
     MTF.RefreshConjure()
 end
@@ -1301,6 +1388,14 @@ function MTF.ReportConjureDebug()
     MTF.Report(string.format("debug_conjure targetLevel=%s shareSize=%d pending=%s whisper=%s lastWhisper=%s",
         tostring(FriendlyPlayerLevel()), MTF.db and MTF.db.conjure.shareSize or 0, tostring(conjure.pending),
         tostring(MTF.db and MTF.db.announce.waterWhisper), tostring(conjure.lastWhisper)))
+    local gem = BestCarriedItem(GEMS)
+    if gem then
+        local start, duration, enable = ItemCooldown(gem)
+        MTF.Report(string.format("debug_conjure gemCooldown item=%d start=%s duration=%s enable=%s combat=%s", gem,
+            MTF.Describe(start), MTF.Describe(duration), MTF.Describe(enable), tostring(inCombat)))
+    else
+        MTF.Report("debug_conjure gemCooldown none (no gem carried)")
+    end
     local now = GetTime()
     for _, entry in ipairs(conjure.tradeLog) do
         MTF.Report(string.format("debug_conjure trade %.1fs ago %s %s", now - entry.time, entry.event, entry.detail))

@@ -212,6 +212,28 @@ feature set; do not add speculative features or frameworks without agreement.
   known (Conjure Mana Agate comes at level 28), the button is desaturated and
   clicks say when it comes; the "! Mana Gem" macro is not written until a rank
   is known.
+- Combat fade (Dyre, 2026-12-08: "Let's build it your way, and revisit if it
+  looks bad", after a CurseForge player found the food and drink buttons
+  confusing because they look ready in combat, where the game refuses eating
+  and drinking): the Water, Food, and Food & Water icons (`icon`, and `icon2`
+  on Food & Water) are desaturated from PLAYER_REGEN_DISABLED to
+  PLAYER_REGEN_ENABLED (a local combat flag: InCombatLockdown is not yet true
+  while PLAYER_REGEN_DISABLED is handled; read at load for a /reload in a
+  fight). `ShadeIcons` joins it with the rule above (`button.unknown`: no rank
+  known), so one function sets each icon. Textures only; no secure attribute
+  changes, so it runs in combat. The Mana Gem never fades in combat (Dyre: you
+  conjure a gem out of combat and always use it in combat). The bar is not
+  split, and the Toolkit's whole-bar "Opacity in combat" is separate.
+- Gem cooldown (same approval; the player saw the next gem shown as ready right
+  after using one; gems share a 2-minute cooldown in Classic, not checked on
+  Forever): the Mana Gem button has a `CooldownFrameTemplate` frame, set from
+  `C_Container.GetItemCooldown` (else the global `GetItemCooldown`) of the best
+  gem carried, read again in combat (bag reads only), at BAG_UPDATE_COOLDOWN,
+  BAG_UPDATE_DELAYED, and each refresh; no OnUpdate. No gem carried: cleared.
+  The values may be secret in combat (not probed yet): when any is secret, start
+  and duration go straight to `SetCooldown`, unread; otherwise a duration over 0
+  with `enable` not false or 0 sets it, else it is cleared. `/mtf
+  debug_conjure` reports the values through `MTF.Describe`.
 - Macros live in the character tab with the question-mark icon (134400), are
   rewritten out of combat only when the body changes, leave the last 2
   character slots free, and are deleted when "Keep conjure macros" is turned
