@@ -168,6 +168,11 @@ local ANNOUNCE_REPEAT_SECONDS = 5
 local EMOTE_INPUT_WAIT = 60
 
 local function SendChat(message, chatType)
+    -- Forever blocks chat from AddOns in some fights; a send then is
+    -- ADDON_ACTION_BLOCKED, so the line is dropped.
+    if MTF.ChatLocked() then
+        return
+    end
     local send = type(C_ChatInfo) == "table" and C_ChatInfo.SendChatMessage or SendChatMessage
     send(message, chatType)
 end

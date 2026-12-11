@@ -4,6 +4,10 @@ Player-facing changes for each Mage Tools Forever release, newest first. The
 release builder copies the section for the TOC version into the GitHub release
 notes and the CurseForge changelog, and fails if that section is missing.
 
+## 1.9.1
+### Fixes
+- On WoW: Forever, the portal message, the teleport emote, and the trade whisper no longer cause a blocked-action error in fights where the game doesn't let AddOns send chat. Those messages are skipped during those fights.
+
 ## 1.9.0
 ### Features
 

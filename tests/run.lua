@@ -439,6 +439,7 @@ local function fixture(options)
     env.IsInRaid = function() return state.group == "raid" end
     env.IsInGroup = function() return state.group ~= nil end
     env.GetZoneText = function() return state.zone or "Redridge Mountains" end
+    -- state.chatLocked: the game blocks AddOn chat (Forever, in some fights).
     env.C_ChatInfo = {SendChatMessage = function(message, chatType, _, target)
         -- As in client, an emote outside a key press or click is blocked.
         if (chatType == "SAY" and state.sayBlocked) or (chatType == "EMOTE" and not state.hardware) then
@@ -446,7 +447,8 @@ local function fixture(options)
             return
         end
         state.sent[#state.sent + 1] = {message = message, chatType = chatType, target = target}
-    end}
+    end,
+    InChatMessagingLockdown = function() return state.chatLocked == true end}
     env.hooksecurefunc = function(target, name, hook)
         local original = target[name]
         target[name] = function(...)
@@ -2168,6 +2170,16 @@ test("an opened portal is told to the group once, and never when alone", functio
     state.mtf.db.announce.portalGroup = false
     state.cast(PORTAL_IRONFORGE)
     equal(#state.sent, 2, "its switch turns it off")
+end)
+test("while the game blocks AddOn chat, an opened portal sends nothing", function()
+    local state = mage({known = {[PORTAL_IRONFORGE] = true}})
+    state.group = "party"
+    state.chatLocked = true
+    state.cast(PORTAL_IRONFORGE)
+    equal(#state.sent, 0)
+    equal(state.mtf.ChatLocked(), true)
+    state.chatLocked = false
+    equal(state.mtf.ChatLocked(), false)
 end)
 test("a teleport emotes at your next key press or click, and its switch turns it off", function()
     local state = mage({known = {[TELEPORT_IRONFORGE] = true}})

@@ -185,6 +185,13 @@ function MTF.SanitizeAnnouncement(text, default)
     return text
 end
 
+-- True while the game blocks chat from AddOns (Forever, in some fights:
+-- C_ChatInfo.InChatMessagingLockdown; a send then is ADDON_ACTION_BLOCKED).
+function MTF.ChatLocked()
+    return type(C_ChatInfo) == "table" and type(C_ChatInfo.InChatMessagingLockdown) == "function"
+        and C_ChatInfo.InChatMessagingLockdown() == true
+end
+
 -- Replaces %X tokens with values, {T = "Lowbie Smith", D = "Ironforge"}.
 function MTF.FormatAnnouncement(text, values)
     return (text:gsub("%%(%a)", function(token)

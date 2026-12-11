@@ -918,6 +918,9 @@ local function WhisperShare(share)
         end
         message = MTF.FormatShareWhisper(announce.bothWhisperText, nil, table.concat(parts, " and "), share.target)
     end
+    if MTF.ChatLocked() then
+        return
+    end
     local send = type(C_ChatInfo) == "table" and C_ChatInfo.SendChatMessage or SendChatMessage
     send(message, "WHISPER", nil, share.whisperTo)
     conjure.lastWhisper = share.whisperTo
