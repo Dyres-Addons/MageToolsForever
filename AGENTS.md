@@ -35,7 +35,12 @@ feature set; do not add speculative features or frameworks without agreement.
   `AddSettingsSection` (feature test), each companion page asks for the
   owner's section, `{addon, key, host = "MageToolsForever", link}`: Shield
   (DyresShieldsUp, "shield"), Reminders (DyresBuffReminders,
-  "reminders"), Chimes (DyresBuffReminders, "chimes"), Procs
+  "reminders"), Low mana warning (DyresBuffReminders, "lowMana") and Low
+  health warning (DyresBuffReminders, "lowHealth") (Dyre, 2026-12-16: DBR's
+  low mana and low health warnings, both off by default; their own pages
+  after Reminders; DBR builds them only with Toolkit
+  `SETTINGS_SECTIONS_VERSION` 2, else the link), Chimes (DyresBuffReminders,
+  "chimes"), Procs
   (DyresBuffReminders, "procs"; Dyre, 2026-11-27: "mage proc arcs from DBR
   are not in MTF, we should add a Procs panel"; no filter, DBR shows the
   class's procs: Missile Barrage, Fingers of Frost, Clearcasting; its section
@@ -46,7 +51,8 @@ feature set; do not add speculative features or frameworks without agreement.
   page and its link take the owner's title (`SettingsSectionTitle`), which is
   also the owner's own heading and its switch's label on MTF's top page; a
   page with two sections takes the first's. While the owner is missing, the
-  same words: Shield display, Reminders, Chimes, Procs, Debuff Cues, Crowd Control
+  same words: Shield display, Reminders, Low mana warning, Low health warning,
+  Chimes, Procs, Debuff Cues, Crowd Control
   (the Polymorph page before; DDT names its sections so).
   MTF's own pages keep their names (Conjure, Portals, Announce). The owner's rows read and write its own
   live settings; MTF saves none of them. Without the owner's section (not
@@ -68,12 +74,16 @@ feature set; do not add speculative features or frameworks without agreement.
   panel."). With Toolkit `SETTINGS_SECTIONS_VERSION` 3 or later, MTF's top
   page has, after "Conjure bar" and "Portal bar", each companion's top switch
   (`part = "master"`, `COMPANION_MASTERS`, in the sub-page order: shield,
-  reminders, chimes, procs, control), with the owner's labels; with the owner
+  reminders, chimes, procs, cues, control), with the
+  owner's labels. lowMana and lowHealth are `onPage` (Dyre, 2026-12-17:
+  off by default, and players would not look for the switch on the top
+  page): no top switch, and their pages ask for the whole section, top
+  switch too, with no `part`; with the owner
   missing the Toolkit adds none. Each sub-page then asks for `part = "rest"`
   (greyed by the owner while its switch is off), with the link and primer as
   before. Below version 3, no `part`: each page has the whole section.
   MTF's own rows: on the Conjure page, "Share stack size", "Trade only with
-  Shift-click", "Layout", and the bar's size rows are greyed while "Conjure bar" is
+  Shift-click", "Layout", "Button order", and the bar's size rows are greyed while "Conjure bar" is
   off; "Keep conjure macros" is not, because the macros work without the bar
   (`UpdateMacros` does not read `conjure.enabled`). On the Portals page,
   "Layout" and the size rows are greyed while "Portal bar" is off. Size rows use
@@ -179,12 +189,25 @@ feature set; do not add speculative features or frameworks without agreement.
   letters. Its icon is half water, half food.
 - Size setting (author-approved): Bar size, 50-150% in steps of 5, default
   100; it applies out of combat (secure buttons).
+- Button order (a CurseForge player asked to change the icons' order; Dyre,
+  2026-12: "Drag list"): `db.conjure.order`, a list of the four kinds
+  (`MTF.CONJURE_ORDER` is the default; `SanitizeConjureOrder` keeps each once
+  and puts missing ones last), in the profile. `LayoutConjureBar` follows it
+  in both Layouts, and after combat when it changes in a fight
+  (`LayoutButtons`; with an older Toolkit, `conjure.layoutPending`). The bar
+  only: macros and clicks stay. "Change order" on the Conjure page opens
+  `MageToolsForeverButtonOrder` (Options.lua), modeled on Hunter Tools
+  Forever's FoodList.lua: plain frames, a row for every button, also one the
+  Mage cannot use yet, a gold drop line, and "Default order". Never opened in
+  combat, and closed at PLAYER_REGEN_DISABLED, which ends a drag with no drop.
+  The line's `OnUpdate` is on the dragged picture, shown only during a drag;
+  it is MTF's only one.
 - Layout (1.8.0; a CurseForge player asked: "Is it possible to add an
   option to change the portal and conjure bars from horizontal to
   vertical?"; Dyre, 2026-11-27: "Yes, Toolkit feature"): Dyre's Toolkit
   2.18.0's button bars, feature-tested with `BAR_LAYOUT_VERSION` >= 1
   (`MTF.HasBarLayout`). The bars call `widget:LayoutButtons(buttons, {size,
-  gap, padding})` (the conjure bar its four buttons in order,
+  gap, padding})` (the conjure bar its four buttons in the player's order,
   `MTF.LayoutConjureBar`; the portal bar only the shown ones, at each
   `ApplySpells`), with no anchor, so the bar keeps its center on a switch.
   The Toolkit moves the secure buttons only out of combat. "Layout" on each
@@ -208,10 +231,30 @@ feature set; do not add speculative features or frameworks without agreement.
   Toolkit's default), so they survive a reload and are in the profile.
 - Mana gems (author-approved): like WTF's Healthstones without trading.
   Left- and middle-click use your best gem; right-click conjures the best rank
-  you do not carry (each rank is unique in your bags). Before a gem rank is
+  you do not carry (each rank is unique in your bags). The use click is macro
+  text with a `/use item:` line for every rank, best first, as in the "! Mana
+  Gem" macro (kooki3z on CurseForge, 2026-12: one item set before the fight
+  left the button dead after that gem, and for a gem that arrived as combat
+  began). Gems share one cooldown, so one click uses one gem (Classic; not
+  checked on Forever). `ShowGem` keeps the icon, count, and tooltip current in
+  combat (no secure change). Right-click keeps its rank until combat ends; with
+  none set, the click and the tooltip say "after combat". Before a gem rank is
   known (Conjure Mana Agate comes at level 28), the button is desaturated and
   clicks say when it comes; the "! Mana Gem" macro is not written until a rank
   is known.
+- Full mana (Dyre, 2026-12-16, in client: the gem is refused at full mana "but
+  no message/feedback why nothing happens"): the left- or middle-click's
+  PostClick, with a gem carried, says "You're already at full mana." in red at
+  the top (`Warn`), not during the gems' cooldown (when readable) or while dead.
+  The click has run, but mana changes only when the server answers, so full
+  mana then means a refused gem. Only readable mana (Classic Era) is compared,
+  with the line in red and in chat. On Forever mana is secret, also out of
+  combat (in client, 2026-12-16: `UnitPower` secret, `UnitPowerMax` readable),
+  so there is no line: `UIErrorsFrame:AddMessage` refused a secret alpha in
+  client ("Secret values are only allowed during untainted execution for this
+  argument"), although its documentation says AllowedWhenUntainted. Not known: why the game's own message is
+  missing; FrameXML shows it on both clients (below). `/mtf debug_conjure`
+  shows `C_Item.IsUsableItem` for the probe.
 - Combat fade (Dyre, 2026-12-08: "Let's build it your way, and revisit if it
   looks bad", after a CurseForge player found the food and drink buttons
   confusing because they look ready in combat, where the game refuses eating
@@ -224,6 +267,17 @@ feature set; do not add speculative features or frameworks without agreement.
   changes, so it runs in combat. The Mana Gem never fades in combat (Dyre: you
   conjure a gem out of combat and always use it in combat). The bar is not
   split, and the Toolkit's whole-bar "Opacity in combat" is separate.
+- None left (a CurseForge player's request, 2026-12): `ShowStock` gives Water
+  and Food a red icon (`SetVertexColor`) and a red 0, and Food & Water a red
+  half for each one missing (the 0 only with neither), while a rank is known
+  and no rank is carried. Own stock only: water a friendly target cannot use
+  is not "none left". Desaturation stays for combat and no rank known, so
+  grey, dark red (out, in combat), and red (out) differ, and the 0 tells them
+  apart without color. Textures and text only: it runs in combat at
+  BAG_UPDATE_DELAYED. No switch. The Mana Gem too (Dyre, 2026-12-16: "show a
+  missing (but castable) mana gem as red, like no food/water"): `ShowGem`
+  turns it red with a red 0 while a gem rank is known and no gem is carried.
+  It never fades in combat, so it stays bright red there.
 - Gem cooldown (same approval; the player saw the next gem shown as ready right
   after using one; gems share a 2-minute cooldown in Classic, not checked on
   Forever): the Mana Gem button has a `CooldownFrameTemplate` frame, set from

@@ -11,9 +11,12 @@ and Dyre's Buff Reminders.** Since 1.2.0, MTF no longer has its own copies:
 shows Arcane Intellect, your armor, and Dampen or Amplify Magic, and plays the
 cooldown chimes, for every class. The CurseForge app installs both with Mage
 Tools Forever, and they take over your MTF settings once. MTF's Shield display,
-Reminders, Chimes, Procs, and Crowd Control settings pages show their settings
+Reminders, Low mana warning, Low health warning, Chimes, Procs, and Crowd
+Control settings pages show their settings
 (with Dyre's Toolkit 2.17.0 or later), or a button that opens them. Without
 one of them, MTF works and says once in chat what to install (or enable).
+Dyre's Buff Reminders can also warn you on screen and with a sound while your
+mana or health is low; both warnings are off until you turn them on.
 Proc arcs, such as Missile Barrage and Fingers of Frost, are in Dyre's Buff
 Reminders, Winter's Chill is in Dyre's Debuff Tracker (on MTF's Procs page),
 and the Polymorph bar is in Dyre's Debuff Tracker (see
@@ -31,7 +34,9 @@ to install.
 A small bar with **Water**, **Food**, **Food & Water**, and **Mana Gem**
 buttons. **Bar size** on the Conjure settings page shrinks or grows it
 (50-150%), and **Layout** puts the buttons side by side (**Horizontal**) or
-top to bottom (**Vertical**; Dyre's Toolkit 2.18.0 or later); see
+top to bottom (**Vertical**; Dyre's Toolkit 2.18.0 or later). **Change
+order** opens a list where you drag the buttons into the order you want, and
+**Default order** there puts them back; it opens only out of combat. See
 [Moving frames](#moving-frames) to put it where you want.
 
 **Water and food**
@@ -64,6 +69,7 @@ top to bottom (**Vertical**; Dyre's Toolkit 2.18.0 or later); see
 - With none they can use, MTF tells you to conjure some first.
 - One cast doesn't make a full stack: right-click again until you have enough.
   The button shows how many of the item it would use or give you carry.
+- Out of water or food? The button turns red with a red **0**, also in combat.
 
 **Food & Water**, the third button, does both at once:
 
@@ -73,6 +79,7 @@ top to bottom (**Vertical**; Dyre's Toolkit 2.18.0 or later); see
 - **Right-click** conjures water, then food, in turn: the game allows one
   spell per click.
 - **Middle-click** always eats and drinks your own best.
+- The half you're out of turns red: water on the left, food on the right.
 - **Shift + left-click** eats and drinks your own best too, or trades with
   **Trade only with Shift-click** on.
 
@@ -80,6 +87,11 @@ top to bottom (**Vertical**; Dyre's Toolkit 2.18.0 or later); see
 
 - Left- or middle-click uses your best mana gem; right-click conjures the best
   rank you don't carry (you can carry one of each).
+- At full mana the game won't let you use a gem. On Classic Era the button says so.
+- In combat, the button uses your gems one after the other, best first, each
+  time the cooldown is over. Right-click moves on to the next rank to conjure
+  when combat ends.
+- No gem left? The button turns red with a red **0**, also in combat.
 - Before you learn Conjure Mana Agate (level 28), the button is greyed out and
   tells you when it comes.
 - After you use a gem, the button shows a cooldown sweep. All mana gems share
@@ -92,8 +104,8 @@ right-click conjures, also in combat. Turn **Keep conjure macros** off to
 remove them. (On Forever, `/click` macros do not press AddOn buttons, so these
 use the game's own `/use` and `/castsequence`.)
 
-The game lets the buttons change only out of combat, so a target or bag change
-in combat updates them when combat ends. In combat, the Water, Food, and
+The game lets the clicks change only out of combat, so a target or bag change
+in combat updates them when combat ends. The counts keep up during the fight. In combat, the Water, Food, and
 Food & Water buttons go grey, because the game won't let you eat or drink in a
 fight. The Mana Gem button stays in color.
 

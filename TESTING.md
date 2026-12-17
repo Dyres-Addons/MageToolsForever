@@ -46,6 +46,22 @@ ubuntu-24.04's `lua5.1` package and native `python3`.
   not press AddOn buttons; trade placement from `TRADE_SHOW` works; macros need
   `Constants.MacroConsts.MAX_CHARACTER_MACROS`.
 
+- Confirmed by Dyre on Forever (2026-12-16): a left-click on the Mana Gem
+  button uses a gem in combat; the game refuses a gem at full mana, in and out
+  of combat; a right-click in combat after the last gem says you can conjure
+  the next one after combat, and the game does not let you conjure in combat.
+- Full mana: the game showed no message for the refused gem from the button
+  (Dyre). Pinned FrameXML does not drop it: `/use` calls `SecureCmdUseItem`,
+  which calls `C_Item.UseItemByName` (Blizzard_ChatFrameBase SlashCommands.lua
+  `SLASH_COMMAND.USE`, ChatFrameUtil.lua 1213; Classic Era 1050), the same as
+  the secure button's "item" type (SecureTemplates.lua `SECURE_ACTIONS.item`).
+  UIErrorsFrame shows UI_ERROR_MESSAGE unless its type is blacklisted, and
+  `LE_GAME_ERR_SPELL_FAILED_ALREADY_AT_FULL_MANA` is only throttled
+  (Blizzard_UIErrorsFrame Mainline/UIErrorsFrame.lua 57; Camelot's override
+  blacklists only "another in progress"; Classic/UIErrorsFrame.lua 55). So the
+  missing message comes from the client's C code, not the Lua: the error event
+  may never fire for this use.
+
 ### Open client questions
 
 1. Forever's mana gem IDs (Conjure Mana Agate at level 28) and higher conjure
@@ -86,6 +102,27 @@ ubuntu-24.04's `lua5.1` package and native `python3`.
 - [ ] In combat, the Water, Food, and Food & Water icons (both halves) turn
       grey, and they come back when combat ends; the Mana Gem icon stays in
       color. The buttons still work in combat as before.
+- [ ] With no water and some food: Water is red with a red 0, Food is normal,
+      and only the water half of Food & Water is red. In combat, Food is plain
+      grey and Water is dark red, easy to tell apart. Conjure water: normal
+      again. A Mage with no Conjure Food yet has a grey Food button with no 0.
+- [ ] With no mana gem but a gem spell known: the Mana Gem button is red with a
+      red 0, also in combat (bright red there, since it never greys). Use your
+      last gem in a fight: it turns red. Before level 28 it is grey with no 0.
+- [ ] Classic Era, at full mana, left-click and middle-click the Mana Gem
+      button, in and out of combat: "MTF: You're already at full mana." shows
+      in red at the top and in chat. Below full mana it uses the gem with no
+      message, and during the gem cooldown there is no message.
+- [ ] Forever, at full mana: a click shows no MTF line and no Lua error.
+- [ ] Probe for the missing game message, at full mana with a gem: right-click
+      the gem in your bags, then type `/use item:5514` (your gem's ID), then
+      run `/mtf debug_conjure`. Note which of the two shows the game's own red
+      error, and the `usable` and `noMana` values on the gemCooldown line.
+- [ ] With two ranks of mana gem in your bags, in one fight: the Mana Gem button
+      uses the best gem, only that one, and the icon and count change to the
+      other gem; after the cooldown the same button uses it. Try left-click and
+      middle-click, with a friendly player targeted too. Check on Forever and
+      Classic Era.
 - [ ] After you use a mana gem, the Mana Gem button shows a cooldown sweep for
       the shared gem cooldown, also when used in combat; with no gem carried, no
       sweep. `/mtf debug_conjure` shows the gem cooldown line ("secret" when
@@ -101,6 +138,15 @@ ubuntu-24.04's `lua5.1` package and native `python3`.
 - [ ] Every MTF macro (Water, Food, Food & Water, Mana Gem) reads `/use`,
       not `/cast`; right-click of each conjure macro still conjures the shown
       rank (`/use` casts a spell by name).
+- [ ] Conjure page, **Change order**: the list opens in front of the settings,
+      with the four buttons and their icons. Drag each row up and down, also
+      far above and below the list: a gold line shows where it drops, the bar
+      changes at once, in both Layouts, and a drop beside the list changes
+      nothing. **Default order** puts it back. The order survives `/reload`.
+      The macros and clicks are the same as before.
+- [ ] With the list open, start a fight, also in the middle of a drag: the list
+      closes, the order stays, and there is no error. In combat, **Change order**
+      only says to wait. After combat, it opens again.
 - [ ] Layout on the Conjure and Portals pages (Toolkit 2.18.0): Vertical puts the buttons
       top to bottom in the same order (Water, Food, Food & Water, Mana Gem;
       teleports before portals), the bar keeps its middle, and Horizontal

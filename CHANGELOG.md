@@ -4,6 +4,16 @@ Player-facing changes for each Mage Tools Forever release, newest first. The
 release builder copies the section for the TOC version into the GitHub release
 notes and the CurseForge changelog, and fails if that section is missing.
 
+## 1.10.0
+### Features
+- You can now put the conjure bar's buttons in any order you like. Click **Change order** on the Conjure settings page and drag the buttons up or down in the list, and the bar follows as you drop them. **Default order** puts them back. Thanks to a player on CurseForge for the idea!
+- You can now see at a glance when you're out of water, food, or mana gems. The button turns red with a red 0, and Food & Water turns red on the half you're out of. It shows in combat too, where a button you still have stock for is only grey. Thanks to a player on CurseForge for the idea!
+- New **Low mana warning** and **Low health warning** pages show the low mana and low health warnings from Dyre's Buff Reminders, both off until you turn them on. Each page has its own on/off switch.
+
+### Fixes
+- On Classic Era, when you click the Mana Gem button at full mana, it now tells you why nothing happened. The game won't let you use a gem then, but it didn't say so.
+- The Mana Gem button now works for every gem you carry in the same fight. Before, it could only use the best gem you had when the fight started, so your second gem did nothing until combat ended. The gem's icon and count now keep up during the fight too. Thanks to kooki3z on CurseForge for the report!
+
 ## 1.9.1
 ### Fixes
 - On WoW: Forever, the portal message, the teleport emote, and the trade whisper no longer cause a blocked-action error in fights where the game doesn't let AddOns send chat. Those messages are skipped during those fights.

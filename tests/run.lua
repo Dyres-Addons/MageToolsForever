@@ -332,7 +332,11 @@ local function fixture(options)
     end
     env.PlaySoundFile = function(file, channel) state.played = {file = file, channel = channel} end
     state.errors = {}
-    env.UIErrorsFrame = {AddMessage = function(_, message) state.errors[#state.errors + 1] = message end}
+    state.errorAlphas = {}
+    env.UIErrorsFrame = {AddMessage = function(_, message, r, g, b, a)
+        state.errors[#state.errors + 1] = message
+        state.errorAlphas[#state.errors] = a
+    end}
     env.SOUNDKIT = {MAP_PING = 3175, TELL_MESSAGE = 3081, IG_PLAYER_INVITE = 880, READY_CHECK = 8960,
         RAID_WARNING = 8959, UI_ORDERHALL_TALENT_READY_TOAST = 73280}
     state.sounds = {}
@@ -926,6 +930,8 @@ local function fixture(options)
         function object:StopMovingOrSizing() self.moving = false end
         function object:SetText(text) self.text = text end
         function object:SetTextColor(...) self.textColor = {...} end
+        function object:SetEnabled(value) self.enabled = value == true end
+        function object:SetVertexColor(...) self.vertexColor = {...} end
         function object:GetText() return self.text end
         function object:SetTexture(texture) self.texture = texture end
         function object:SetChecked(value) self.checked = value == true end
@@ -1868,6 +1874,16 @@ test("before Conjure Mana Agate, the gem button says when it comes and has no ma
     gem.scripts.OnEnter(gem)
     contains(state.tooltip[2], "level 28")
 end)
+-- The gem a click on the Mana Gem button uses, as the game would: the item, or
+-- the first /use line whose item is in the bags.
+local function gemUsed(state, mouseButton, modifiers)
+    state.clickButton(GEM_BUTTON, mouseButton, modifiers)
+    local text = state.used.type == "macro" and state.used.macrotext
+        or state.used.type == "item" and state.used.item or ""
+    for id in text:gmatch("item:(%d+)") do
+        if state.env.C_Item.GetItemCount(tonumber(id)) > 0 then return tonumber(id) end
+    end
+end
 test("mana gems: right-click conjures one you do not carry; left-click uses your best", function()
     local state = mage({known = {[759] = true}})
     local gem = state.env[GEM_BUTTON]
@@ -1876,14 +1892,195 @@ test("mana gems: right-click conjures one you do not carry; left-click uses your
     contains(macroBody(state, "! Mana Gem"), "/use [btn:2] Conjure Mana Agate(Rank 1)")
     state.put(0, 1, 5514, 1)
     state.emit("BAG_UPDATE_DELAYED")
-    equal(gem.attributes.item1, "item:5514")
-    equal(gem.attributes.item3, "item:5514")
+    equal(gemUsed(state, "LeftButton"), 5514)
+    equal(gemUsed(state, "MiddleButton"), 5514)
     equal(gem.attributes.type2, nil, "you carry the only rank you know")
     state.clear()
     state.clickButton(GEM_BUTTON, "RightButton")
     equal(state.last(), "MTF: You already carry every mana gem you can conjure.")
 end)
 
+-- Red: less green than red. Plain white (or never set) is not.
+local function red(color) return color ~= nil and color[2] < color[1] end
+test("out of water or food: a red icon and a red 0, in and out of combat", function()
+    local state = mage()
+    local water, food, both = state.env[WATER_BUTTON], state.env[FOOD_BUTTON], state.env[BOTH_BUTTON]
+    state.put(0, 1, WATER_PURIFIED, 3)
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(red(water.icon.vertexColor), false)
+    equal(red(water.count.textColor), false)
+    equal(water.count.text, 3)
+    equal(red(food.icon.vertexColor), true, "no food")
+    equal(red(food.count.textColor), true)
+    equal(food.count.text, 0)
+    equal(food.icon.desaturated, false, "red, not grey, out of combat")
+    equal(red(both.icon.vertexColor), false, "the water half")
+    equal(red(both.icon2.vertexColor), true, "the food half")
+    equal(both.count.text, "", "you still carry one of the two")
+    state.emit("PLAYER_REGEN_DISABLED")
+    state.combat = true
+    equal(water.icon.desaturated, true)
+    equal(red(water.icon.vertexColor), false, "plain grey: combat only")
+    equal(red(food.icon.vertexColor), true, "still red in combat")
+    state.bags[0].items[1] = nil
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(water.count.text, 0, "runs out in combat")
+    equal(red(water.icon.vertexColor), true)
+    equal(both.count.text, 0)
+    state.put(0, 1, FOOD_RYE, 5)
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(food.count.text, 5, "back in combat")
+    equal(red(food.icon.vertexColor), false)
+    equal(red(food.count.textColor), false)
+    equal(red(both.icon2.vertexColor), false)
+    equal(both.count.text, "")
+end)
+test("a rank you do not know is grey with no 0, not red", function()
+    local state = mage({known = {[587] = false, [597] = false, [990] = false}})
+    local food, both = state.env[FOOD_BUTTON], state.env[BOTH_BUTTON]
+    equal(food.icon.desaturated, true)
+    equal(red(food.icon.vertexColor), false)
+    equal(food.count.text, "")
+    equal(red(both.icon2.vertexColor), false)
+    equal(red(state.env[GEM_BUTTON].icon.vertexColor), false)
+end)
+test("water a friend cannot use is not none left", function()
+    local state = mage({units = {target = {name = "Lowbie", player = true, friend = true, level = 1}}})
+    state.put(0, 1, WATER_PURIFIED, 4)
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(state.env[WATER_BUTTON].count.text, 4, "your own")
+    equal(red(state.env[WATER_BUTTON].icon.vertexColor), false)
+end)
+test("in combat the Mana Gem button uses each gem you carry, best first", function()
+    local state = mage({known = {[759] = true, [3552] = true, [10053] = true}})
+    local gem = state.env[GEM_BUTTON]
+    state.put(0, 1, 5514, 1)
+    state.put(0, 2, 5513, 1)
+    state.put(0, 3, 8007, 1)
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(gem.count.text, 3)
+    state.emit("PLAYER_REGEN_DISABLED")
+    state.combat = true
+    local before = {}
+    for key, value in pairs(gem.attributes) do before[key] = value end
+    for left, case in ipairs({{3, 8007}, {2, 5513}, {1, 5514}}) do
+        equal(gemUsed(state, "LeftButton"), case[2], "gem " .. left)
+        equal(gemUsed(state, "MiddleButton"), case[2])
+        equal(gemUsed(state, "LeftButton", "shift"), case[2], "Shift changes nothing")
+        state.bags[0].items[case[1]] = nil
+        state.emit("BAG_UPDATE_DELAYED")
+        equal(gem.count.text, 3 - left, "the count follows in combat")
+        equal(red(gem.icon.vertexColor), left == 3, "red once the last gem is used")
+    end
+    state.clear()
+    equal(gemUsed(state, "LeftButton"), nil)
+    contains(state.last(), "No mana gem in your bags.")
+    for key, value in pairs(before) do equal(gem.attributes[key], value, "no secure change: " .. key) end
+    for key in pairs(gem.attributes) do equal(before[key] ~= nil, true, "no new attribute: " .. key) end
+end)
+test("a gem that reaches your bags as the fight starts works in that fight", function()
+    local state = mage({known = {[759] = true}})
+    state.emit("PLAYER_REGEN_DISABLED")
+    state.combat = true
+    state.put(0, 1, 5514, 1)
+    state.emit("BAG_UPDATE_DELAYED")
+    state.clear()
+    equal(gemUsed(state, "LeftButton"), 5514)
+    equal(#state.messages, 0, "and no message that you carry none")
+    equal(state.env[GEM_BUTTON].count.text, 1)
+end)
+-- Mana as Classic Era gives it: plain numbers.
+local function plainMana(state, mana, maximum)
+    state.env.UnitPower = function(_, power) equal(power, 0, "mana") return state.mana end
+    state.env.UnitPowerMax = function() return maximum end
+    state.mana = mana
+end
+test("a Mana Gem click at full mana says why nothing happened", function()
+    local state = mage({known = {[759] = true}})
+    state.put(0, 1, 5514, 1)
+    state.emit("BAG_UPDATE_DELAYED")
+    plainMana(state, 2000, 2000)
+    state.clear()
+    state.clickButton(GEM_BUTTON, "LeftButton")
+    equal(state.last(), "MTF: You're already at full mana.")
+    equal(state.errors[#state.errors], "MTF: You're already at full mana.", "in red at the top of the screen")
+    state.now = state.now + 1
+    state.clear()
+    state.clickButton(GEM_BUTTON, "MiddleButton")
+    equal(state.last(), "MTF: You're already at full mana.")
+    local errors = #state.errors
+    state.now = state.now + 1
+    state.mana = 1999
+    state.clear()
+    state.clickButton(GEM_BUTTON, "LeftButton")
+    equal(#state.messages, 0, "the gem was used: no message")
+    equal(#state.errors, errors)
+    state.mana = 2000
+    state.itemCooldowns[5514] = {150, 120, true}
+    state.clickButton(GEM_BUTTON, "LeftButton")
+    equal(#state.messages, 0, "the cooldown sweep shows why")
+    state.itemCooldowns[5514] = nil
+    state.env.UnitIsDeadOrGhost = function() return true end
+    state.clickButton(GEM_BUTTON, "LeftButton")
+    equal(#state.messages, 0, "not while dead")
+    state.env.UnitIsDeadOrGhost = function() return false end
+    state.clickButton(GEM_BUTTON, "RightButton")
+    equal(state.last(), "MTF: You already carry every mana gem you can conjure.", "right-click: nothing about mana")
+    state.now = state.now + 1
+    state.clear()
+    state.bags[0].items[1] = nil
+    state.emit("BAG_UPDATE_DELAYED")
+    state.clickButton(GEM_BUTTON, "LeftButton")
+    contains(state.last(), "No mana gem in your bags.", "with no gem, the old message")
+    plainMana(state, 0, 0)
+    state.put(0, 1, 5514, 1)
+    state.emit("BAG_UPDATE_DELAYED")
+    state.now = state.now + 1
+    state.clear()
+    state.clickButton(GEM_BUTTON, "LeftButton")
+    equal(#state.messages, 0, "no mana bar: no message")
+end)
+test("at full mana with secret mana (Forever), no message and no error", function()
+    local state = mage({known = {[759] = true}})
+    state.put(0, 1, 5514, 1)
+    state.emit("BAG_UPDATE_DELAYED")
+    local mana = secret()
+    state.secrets[mana] = true
+    state.env.UnitPower = function() return mana end
+    state.env.UnitPowerMax = function() return 3183 end
+    state.env.UnitPowerPercent = function() error("never asked: AddMessage refuses a secret alpha") end
+    state.clear()
+    local errors = #state.errors
+    state.clickButton(GEM_BUTTON, "LeftButton")
+    equal(#state.messages, 0)
+    equal(#state.errors, errors, "nothing in red: the client refused the secret alpha")
+end)
+test("a friendly target or an open trade does not change the Mana Gem click", function()
+    local state = mage({known = {[759] = true}, units = {target = {name = "Lowbie", player = true, friend = true, level = 5}}})
+    state.put(0, 1, 5514, 1)
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(gemUsed(state, "LeftButton"), 5514)
+    state.emit("TRADE_SHOW")
+    equal(gemUsed(state, "LeftButton"), 5514)
+end)
+test("right-click in combat after you used your only gem says when you can conjure again", function()
+    local state = mage({known = {[759] = true}})
+    local gem = state.env[GEM_BUTTON]
+    state.put(0, 1, 5514, 1)
+    state.emit("BAG_UPDATE_DELAYED")
+    state.emit("PLAYER_REGEN_DISABLED")
+    state.combat = true
+    state.bags[0].items[1] = nil
+    state.emit("BAG_UPDATE_DELAYED")
+    state.clear()
+    state.clickButton(GEM_BUTTON, "RightButton")
+    equal(state.last(), "MTF: You can conjure your next mana gem here after combat.")
+    gem.scripts.OnEnter(gem)
+    contains(table.concat(state.tooltip, "\n"), "after combat")
+    state.combat = false
+    state.emit("PLAYER_REGEN_ENABLED")
+    equal(gem.attributes.spell2, 759, "ready again after combat")
+end)
 test("in combat the food and drink icons fade, and the Mana Gem never does", function()
     local state = mage({known = {[5504] = true, [587] = true, [759] = true}})
     local water, food, both, gem = state.env[WATER_BUTTON], state.env[FOOD_BUTTON], state.env[BOTH_BUTTON],
@@ -2647,6 +2844,8 @@ test("the settings have a main page and a page per module", function()
         "no switches for what moved to Dyre's Shields Up, Dyre's Buff Reminders, and Dyre's Debuff Tracker")
     equal(state.categories["Crowd Control"].parent, main)
     equal(state.categories.Reminders.parent, main)
+    equal(state.categories["Low mana warning"].parent, main)
+    equal(state.categories["Low health warning"].parent, main)
     equal(state.categories.Portals.parent, main)
     equal(state.categories.Announce.parent, main)
     equal(state.categories.Announce.frame, state.mtf.announcePage, "a canvas page")
@@ -2726,6 +2925,8 @@ test("the companion pages show the companions' own settings through the Toolkit"
     local want = {
         {"Shield display", "DyresShieldsUp", "shield", "Open Shield settings"},
         {"Reminders", "DyresBuffReminders", "reminders", "Open Buff Reminders settings"},
+        {"Low mana warning", "DyresBuffReminders", "lowMana", "Open Buff Reminders settings"},
+        {"Low health warning", "DyresBuffReminders", "lowHealth", "Open Buff Reminders settings"},
         {"Chimes", "DyresBuffReminders", "chimes", "Open Buff Reminders settings"},
         {"Procs", "DyresBuffReminders", "procs", "Open Buff Reminders settings"},
         {"Procs", "DyresDebuffTracker", "cues", "Open Debuff Tracker settings"},
@@ -2765,6 +2966,8 @@ test("the companion pages show the companions' own settings through the Toolkit"
     local primers = {
         {"Ice Barrier, Mana Shield, Fire Ward, and Frost Ward", "Install Dyre's Shields Up from CurseForge."},
         {"Arcane Intellect, your armor", "Install Dyre's Buff Reminders from CurseForge."},
+        {"while your mana is low", "Install Dyre's Buff Reminders from CurseForge."},
+        {"while your health is low", "Install Dyre's Buff Reminders from CurseForge."},
         {"Blink, Frost Nova", "Install Dyre's Buff Reminders from CurseForge."},
         {"Missile Barrage, Fingers of Frost, or Clearcasting", "Install Dyre's Buff Reminders from CurseForge."},
         {"Winter's Chill", "Install Dyre's Debuff Tracker from CurseForge."},
@@ -2821,6 +3024,9 @@ test("each companion's top switch is on MTF's top page, the rest on its own page
     local want = {
         {"Shield display", "DyresShieldsUp", "shield"},
         {"Reminders", "DyresBuffReminders", "reminders"},
+        -- Dyre, 2026-12-17: the low warnings keep their switch on their own page.
+        {"Low mana warning", "DyresBuffReminders", "lowMana", onPage = true},
+        {"Low health warning", "DyresBuffReminders", "lowHealth", onPage = true},
         {"Chimes", "DyresBuffReminders", "chimes"},
         {"Procs", "DyresBuffReminders", "procs"},
         {"Procs", "DyresDebuffTracker", "cues"},
@@ -2829,30 +3035,37 @@ test("each companion's top switch is on MTF's top page, the rest on its own page
     local state = mage({sections = "rows", sectionsVersion = 3,
         companions = {"DyresShieldsUp", "DyresBuffReminders", "DyresDebuffTracker"}})
     local main = state.categories["Mage Tools Forever"]
-    equal(#state.masterCalls, #want, "one top switch per section")
-    equal(#state.pageCalls, #want, "one rest per section")
+    equal(#state.masterCalls, #want - 2, "one top switch per section, but the low warnings")
+    equal(#state.pageCalls, #want, "one page call per section")
+    local m = 0
     for i, entry in ipairs(want) do
-        local master, rest = state.masterCalls[i], state.pageCalls[i]
-        equal(master.category, main, entry[1] .. ": its switch on MTF's top page")
-        equal(type(master.layout), "table", "with the top page's layout")
-        equal(master.opts.addon, entry[2])
-        equal(master.opts.key, entry[3])
-        equal(master.opts.host, "MageToolsForever")
-        equal(master.opts.part, "master")
-        equal(master.opts.link, nil, "no link on the top page")
-        equal(master.opts.primer, nil, "no primer on the top page")
-        equal(rest.category, state.categories[entry[1]], entry[1] .. ": the rest on its own page")
+        local rest = state.pageCalls[i]
+        equal(rest.category, state.categories[entry[1]], entry[1] .. ": on its own page")
         equal(rest.opts.key, entry[3])
-        equal(rest.opts.part, "rest")
         equal(type(rest.opts.link), "table", "the link as the fallback")
         equal(rest.opts.primer, state.mtf.COMPANION_PRIMERS[entry[3]])
+        if entry.onPage then
+            equal(rest.opts.part, nil, entry[1] .. ": the whole section, top switch too")
+        else
+            equal(rest.opts.part, "rest")
+            m = m + 1
+            local master = state.masterCalls[m]
+            equal(master.category, main, entry[1] .. ": its switch on MTF's top page")
+            equal(type(master.layout), "table", "with the top page's layout")
+            equal(master.opts.addon, entry[2])
+            equal(master.opts.key, entry[3])
+            equal(master.opts.host, "MageToolsForever")
+            equal(master.opts.part, "master")
+            equal(master.opts.link, nil, "no link on the top page")
+            equal(master.opts.primer, nil, "no primer on the top page")
+        end
     end
     -- After Conjure bar and Portal bar.
     equal(main.initializers[1].setting.variable, "MTF_CONJURE_ENABLED")
     equal(main.initializers[2].setting.variable, "MTF_PORTALS_ENABLED")
     -- Without the companions, the Toolkit adds no top switch; each page has the link.
     local alone = mage({sections = "link", sectionsVersion = 3})
-    equal(#alone.masterCalls, #want, "asked for each")
+    equal(#alone.masterCalls, #want - 2, "asked for each, but the low warnings")
     equal(#alone.categories["Mage Tools Forever"].initializers, 2, "only MTF's own switches")
     for _, entry in ipairs(want) do
         local found = 0
@@ -2865,9 +3078,11 @@ end)
 test("each companion page and its link take the owner's name for the section", function()
     -- Dyre, 2026-11-27: "let's have the same name used consistently everywhere".
     local titles = {DyresShieldsUp = {shield = "Shields"}, DyresBuffReminders = {reminders = "Buffs",
-        chimes = "Cooldowns", procs = "Proc alerts"}, DyresDebuffTracker = {cues = "Chill", control = "Crowd control"}}
+        lowMana = "Mana alarm", lowHealth = "Health alarm", chimes = "Cooldowns", procs = "Proc alerts"},
+        DyresDebuffTracker = {cues = "Chill", control = "Crowd control"}}
     local state = mage({sections = "link", sectionTitles = titles})
-    for _, title in ipairs({"Shields", "Buffs", "Cooldowns", "Proc alerts", "Crowd control"}) do
+    for _, title in ipairs({"Shields", "Buffs", "Mana alarm", "Health alarm", "Cooldowns", "Proc alerts",
+            "Crowd control"}) do
         equal(type(state.categories[title]), "table", title .. ": the owner's name")
     end
     local names = {}
@@ -2880,14 +3095,17 @@ test("each companion page and its link take the owner's name for the section", f
     equal(type(state.categories.Portals), "table")
     -- Without the owners (or SettingsSectionTitle), the same words as fallbacks.
     local alone = mage({sections = "link"})
-    for _, title in ipairs({"Shield display", "Reminders", "Chimes", "Procs", "Crowd Control"}) do
+    for _, title in ipairs({"Shield display", "Reminders", "Low mana warning", "Low health warning", "Chimes",
+            "Procs", "Crowd Control"}) do
         equal(type(alone.categories[title]), "table", title .. ": the fallback name")
     end
     equal(alone.categories["Buff Reminders"], nil, "the old name is gone")
     equal(alone.categories["Cooldown Chimes"], nil)
     -- Each fallback link has its section's name, not an older label.
     local linkNames = {
-        ["Shield display"] = {"Shield display"}, Reminders = {"Reminders"}, Chimes = {"Chimes"},
+        ["Shield display"] = {"Shield display"}, Reminders = {"Reminders"},
+        ["Low mana warning"] = {"Low mana warning"}, ["Low health warning"] = {"Low health warning"},
+        Chimes = {"Chimes"},
         Procs = {"Procs", "Debuff Cues"}, ["Crowd Control"] = {"Crowd Control"},
     }
     for page, want in pairs(linkNames) do
@@ -3112,6 +3330,157 @@ test("with a Toolkit older than 2.18.0 the bars stay rows, with no Layout row", 
     equal(state.env.MageToolsForeverPortals.width, 6 * 2 + 36 * 2 + 6)
     equal(state.mtf.db.conjure.orientation, "vertical", "the saved choice stays for a newer Toolkit")
 end)
+-- The button order window ------------------------------------------------------------
+
+-- The bar's buttons by their place: "water food both gem".
+local KIND_OF = {[WATER_BUTTON] = "water", [FOOD_BUTTON] = "food", [BOTH_BUTTON] = "both", [GEM_BUTTON] = "gem"}
+local function barOrder(state)
+    local placed = {}
+    for name, kind in pairs(KIND_OF) do
+        local point = state.env[name].points[1]
+        placed[#placed + 1] = {kind = kind, at = (point[4] or 0) - (point[5] or 0)}
+    end
+    table.sort(placed, function(a, b) return a.at < b.at end)
+    local kinds = {}
+    for index, entry in ipairs(placed) do kinds[index] = entry.kind end
+    return table.concat(kinds, " ")
+end
+local function orderSetting(state)
+    for _, page in pairs(state.categories) do
+        for _, row in ipairs(page.headings or {}) do
+            if row.name == "Button order" then return row end
+        end
+    end
+end
+-- Opens the window; its top left is (0, 1000), its rows start at 940, 30 tall.
+local function openOrder(state)
+    state.env.UISpecialFrames = {}
+    state.cursorX, state.cursorY = 100, 0
+    state.env.GetCursorPosition = function() return state.cursorX, state.cursorY end
+    orderSetting(state).onClick()
+    local window = state.env.MageToolsForeverButtonOrder
+    function window:GetLeft() return 0 end
+    function window:GetRight() return 260 end
+    function window:GetTop() return 1000 end
+    local rows = {}
+    for _, child in ipairs(window.children) do
+        if child.kind == "Button" and child.scripts.OnDragStart then rows[#rows + 1] = child end
+    end
+    return window, rows
+end
+local function rowNames(rows)
+    local names = {}
+    for index, row in ipairs(rows) do names[index] = row.name.text end
+    return table.concat(names, ", ")
+end
+local function dragRow(state, rows, from, gap, x)
+    rows[from].scripts.OnDragStart(rows[from])
+    state.cursorX, state.cursorY = x or 100, 940 - gap * 30
+    rows[from].scripts.OnDragStop(rows[from])
+end
+
+test("button order: dragging a row moves its button on the bar, in both Layouts", function()
+    local state = mage()
+    equal(barOrder(state), "water food both gem", "the default")
+    local window, rows = openOrder(state)
+    equal(rowNames(rows), "Water, Food, Food & Water, Mana Gem", "also the gem this Mage cannot conjure yet")
+    equal(window.reset.enabled, false)
+    local macro, click = macroBody(state, "! Water"), state.env[WATER_BUTTON].attributes.spell2
+    dragRow(state, rows, 4, 0)
+    equal(rowNames(rows), "Mana Gem, Water, Food, Food & Water")
+    equal(barOrder(state), "gem water food both", "at once")
+    equal(table.concat(state.mtf.db.conjure.order, " "), "gem water food both", "saved")
+    dragRow(state, rows, 1, 2)
+    equal(barOrder(state), "water gem food both", "down")
+    dragRow(state, rows, 1, 60)
+    equal(barOrder(state), "gem food both water", "far below is last")
+    dragRow(state, rows, 3, -20)
+    equal(barOrder(state), "both gem food water", "far above is first")
+    dragRow(state, rows, 1, 3, 900)
+    dragRow(state, rows, 2, 1)
+    dragRow(state, rows, 2, 2)
+    equal(barOrder(state), "both gem food water", "beside the window, or its own place, changes nothing")
+    equal(macroBody(state, "! Water"), macro, "macros stay")
+    equal(state.env[WATER_BUTTON].attributes.spell2, click, "clicks stay")
+    if hasBarLayout(state) then
+        state.settings[CONJURE_LAYOUT]:SetValue("vertical")
+        equal(barOrder(state), "both gem food water", "the order stays in a column")
+        dragRow(state, rows, 4, 0)
+        equal(barOrder(state), "water both gem food")
+    end
+    equal(window.reset.enabled, true)
+    window.reset.scripts.OnClick(window.reset)
+    equal(barOrder(state), "water food both gem", "Default order")
+    equal(window.reset.enabled, false)
+end)
+test("button order: a line shows the drop place, and runs only during a drag", function()
+    local state = mage()
+    local _, rows = openOrder(state)
+    state.cursorY = 940 - 60
+    rows[1].scripts.OnDragStart(rows[1])
+    local ghost, line = state.frames[#state.frames - 1], state.frames[#state.frames]
+    equal(ghost.shown, true)
+    equal(line.points[1][5], -60 - 60 + 1.5)
+    state.cursorX = 900
+    ghost.scripts.OnUpdate(ghost)
+    equal(line.shown, false, "no line where a drop cancels")
+    rows[1].scripts.OnDragStop(rows[1])
+    equal(ghost.shown, false, "nothing runs after the drag")
+    equal(barOrder(state), "water food both gem")
+end)
+test("button order: combat closes the window, ends a drag, and keeps it closed", function()
+    local state = mage()
+    local window, rows = openOrder(state)
+    rows[4].scripts.OnDragStart(rows[4])
+    local ghost = state.frames[#state.frames - 1]
+    state.emit("PLAYER_REGEN_DISABLED")
+    state.combat = true
+    equal(window.shown, false)
+    equal(ghost.shown, false)
+    state.cursorY = 5000
+    rows[4].scripts.OnDragStop(rows[4])
+    window.reset.scripts.OnClick(window.reset)
+    equal(barOrder(state), "water food both gem", "no change")
+    state.clear()
+    orderSetting(state).onClick()
+    equal(window.shown, false)
+    equal(state.last(), "MTF: You can change the button order after combat.")
+    state.combat = false
+    state.emit("PLAYER_REGEN_ENABLED")
+    orderSetting(state).onClick()
+    equal(window.shown, true)
+end)
+test("button order: an order that changes in combat reaches the bar after the fight", function()
+    for _, options in ipairs({{}, {noBarLayout = true}}) do
+        local state = mage(options)
+        state.combat = true
+        state.mtf.db.conjure.order = {"gem", "both", "food", "water"}
+        state.mtf.LayoutConjureBar()
+        equal(barOrder(state), "water food both gem", "waits")
+        state.combat = false
+        state.emit("PLAYER_REGEN_ENABLED")
+        equal(barOrder(state), "gem both food water")
+    end
+end)
+test("button order: kept after a reload, repaired when damaged, and in the profile", function()
+    local state = mage({db = {conjure = {order = {"gem", "food", "water", "both"}}}})
+    equal(barOrder(state), "gem food water both")
+    local part = state.env.DyresToolkitDB.profiles["Dyre - Forever"].parts.MageToolsForever
+    equal(table.concat(part.conjure.order, " "), "gem food water both")
+    local function repaired(order)
+        return table.concat(state.mtf.SanitizeDB({conjure = {order = order}}).conjure.order, " ")
+    end
+    equal(repaired(nil), "water food both gem")
+    equal(repaired("gem"), "water food both gem")
+    equal(repaired({"gem", "gem", 5, "x", "food"}), "gem food water both", "each once, missing ones last")
+    equal(table.concat(state.mtf.CONJURE_ORDER, " "), "water food both gem", "the default is never changed")
+    -- A profile copy while the window is open.
+    local _, rows = openOrder(state)
+    state.mtf.db.conjure.order = {"both", "water", "food", "gem"}
+    state.mtf.ApplyProfile()
+    equal(barOrder(state), "both water food gem")
+    equal(rowNames(rows), "Food & Water, Water, Food, Mana Gem")
+end)
 test("a vertical bar's tooltips go beside it, on the side with more room", function()
     local state = mage({known = {[TELEPORT_STORMWIND] = true},
         db = {conjure = {position = {point = "CENTER", relativePoint = "BOTTOMLEFT", x = 200, y = 300}},
@@ -3168,12 +3537,13 @@ test("every tooltip MTF writes is one plain sentence", function()
             check(initializer.tooltip, "Portals: " .. initializer.setting.name)
         end
     end
-    for _, title in ipairs({"Shield display", "Reminders", "Chimes", "Procs", "Crowd Control"}) do
+    for _, title in ipairs({"Shield display", "Reminders", "Low mana warning", "Low health warning", "Chimes",
+            "Procs", "Crowd Control"}) do
         for _, item in ipairs(state.categories[title].headings) do
             if item.button then check(item.tooltip, title .. ": link") end
         end
     end
-    equal(checked, hasBarLayout(state) and 15 or 13, "every tooltip MTF writes")
+    equal(checked, hasBarLayout(state) and 17 or 15, "every tooltip MTF writes")
 end)
 test("without Dyre's Shields Up or Dyre's Buff Reminders MTF says once what to install or enable", function()
     local function lines(state, fragment)

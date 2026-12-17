@@ -58,12 +58,13 @@ Some of it comes from my other AddOns that work for every class: Dyre's Shields 
 
 ### Conjure bar
 - One small bar with **Water**, **Food**, **Food & Water**, and **Mana Gem** buttons, each showing how many you carry.
+- Out of water, food, or mana gems? Its button turns red with a red 0, so you see it at a glance, also in combat.
 - **Feed your group in one click.** Target a friend and right-click to conjure the best food or water they can use. Left-click trades them a share and whispers them. A share is 10 by default, and you can pick 1 to 20, so the rest stays in your bags for the next person.
 - When someone opens a trade with you, the buttons serve that person, and left-click puts their share straight into the trade window.
 - **Food & Water** gives a share of both in one click, with one whisper.
 - With no one targeted, left-click eats or drinks your best and right-click conjures your best. Middle-click and Shift + left-click always eat or drink, whoever you have targeted.
 - **Trade only with Shift-click** is for dungeons, where your target is usually the tank or the healer. Left-click then always drinks, and Shift + left-click trades.
-- The **Mana Gem** button uses your best gem on a left-click, and a right-click conjures the best gem you don't carry. Before you learn Conjure Mana Agate, the button is there and greyed out.
+- The **Mana Gem** button uses your best gem on a left-click, also in combat, where it moves on to your next gem after the cooldown. A right-click conjures the best gem you don't carry. Before you learn Conjure Mana Agate, the button is there and greyed out.
 - MTF keeps **! Water**, **! Food**, **! Food & Water**, and **! Mana Gem** macros for your action bars. Left-click uses, right-click conjures, and they work in combat too.
 
 ### Portal bar
@@ -73,6 +74,7 @@ Some of it comes from my other AddOns that work for every class: Dyre's Shields 
 
 ### Side by side or top to bottom
 - **Layout** is new in 1.8.0. On the Conjure and Portals pages, set each bar to Horizontal or Vertical. Thanks to user_kegtgryr84rvp31h on CurseForge for the idea.
+- **Button order** lets you drag the conjure bar's buttons into any order you like.
 - **Bar size** makes each bar smaller or bigger, from 50% to 150%.
 
 ### Announce
@@ -87,6 +89,7 @@ Some of it comes from my other AddOns that work for every class: Dyre's Shields 
 - Arcane Intellect also checks the group members who use mana.
 - There's a reminder for **Dampen Magic** or **Amplify Magic** too. It's off until you turn it on.
 - After you learn Arcane Brilliance, you get a count of your **Arcane Powder**.
+- A **low mana warning** and a **low health warning** show on screen while you're low and play a sound when a fight starts, so you drink or heal up first. You pick how low, and both are off until you turn them on.
 - **Cooldown chimes** play a sound just before Blink, Frost Nova, Counterspell, and your other key spells are ready. An Ice Lance chime is there too, off at first. Text to Speech can say any words you type for each chime, like "Lance".
 
 ### Procs, with Dyre's Buff Reminders and Dyre's Debuff Tracker installed

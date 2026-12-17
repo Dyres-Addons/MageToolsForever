@@ -24,7 +24,8 @@ local addonName, MTF = ...
 -- One click may cast only one spell, so right-click alternates conjuring water
 -- and food with the game's own /castsequence.
 -- Mana gems work like Healthstones, without trading: left- and middle-click
--- use your best gem; right-click conjures the best rank you do not carry. A
+-- use your best gem, also the next one in the same fight; right-click
+-- conjures the best rank you do not carry. A
 -- Mage who knows no gem rank yet gets a message; the "! Mana Gem" macro
 -- appears once a rank is learned.
 
@@ -63,17 +64,17 @@ local FIRST_GEM_LEVEL = 28
 
 local KINDS = {
     water = {ranks = WATER, label = "Water", noun = "conjured water", spellName = "Conjure Water",
-        icon = "Interface\\Icons\\INV_Drink_18", order = 1},
+        icon = "Interface\\Icons\\INV_Drink_18"},
     food = {ranks = FOOD, label = "Food", noun = "conjured food", spellName = "Conjure Food",
-        icon = "Interface\\Icons\\INV_Misc_Food_09", order = 2},
-    both = {label = "Food & Water", noun = "conjured food and water", spellName = "Conjure Water or Conjure Food",
-        order = 3},
+        icon = "Interface\\Icons\\INV_Misc_Food_09"},
+    both = {label = "Food & Water", noun = "conjured food and water", spellName = "Conjure Water or Conjure Food"},
     gem = {ranks = GEMS, label = "Mana Gem", noun = "mana gem", spellName = "Conjure Mana Agate",
-        icon = "Interface\\Icons\\INV_Misc_Gem_Emerald_01", order = 4},
+        icon = "Interface\\Icons\\INV_Misc_Gem_Emerald_01"},
 }
--- The kinds with ranks of their own, and the buttons on the bar.
+-- The kinds with ranks of their own, and the buttons on the bar (the player's
+-- order of them is db.conjure.order).
 local KIND_ORDER = {"water", "food", "gem"}
-local BUTTON_ORDER = {"water", "food", "both", "gem"}
+local BUTTON_ORDER = MTF.CONJURE_ORDER
 -- The kinds the Food & Water button serves.
 local BOTH_KINDS = {"water", "food"}
 
@@ -537,6 +538,50 @@ local function UpdateGemCooldown()
     end
 end
 
+-- None left (a CurseForge player's request): a red icon and a red 0 on Water
+-- and Food, and the red half on Food & Water, while you know how to conjure it
+-- and carry none of any rank. Grey alone means combat, or no rank known yet;
+-- in combat a button you are out of is dark red. Textures and text only, so it
+-- follows your bags in combat too.
+local NONE_TINT = {1, 0.3, 0.3}
+local NONE_TEXT = {1, 0.2, 0.2}
+
+local function NoneLeft(ranks)
+    return BestKnownRank(ranks) ~= nil and BestCarriedItem(ranks) == nil
+end
+
+local function TintIcon(icon, none)
+    if none then
+        icon:SetVertexColor(NONE_TINT[1], NONE_TINT[2], NONE_TINT[3])
+    else
+        icon:SetVertexColor(1, 1, 1)
+    end
+end
+
+local function ShowCount(button, none, count)
+    button.count:SetText(none and 0 or count)
+    if none then
+        button.count:SetTextColor(NONE_TEXT[1], NONE_TEXT[2], NONE_TEXT[3])
+    else
+        button.count:SetTextColor(1, 1, 1)
+    end
+end
+
+local function ShowStock()
+    for _, kind in ipairs(BOTH_KINDS) do
+        local button, ranks = buttons[kind], KINDS[kind].ranks
+        local none = NoneLeft(ranks)
+        -- What the buttons serve a friendly player, else your own best.
+        local counted = BestCarriedItem(ranks, button.level) or BestCarriedItem(ranks)
+        TintIcon(button.icon, none)
+        ShowCount(button, none, counted and Carried(counted) or "")
+    end
+    local both, noWater, noFood = buttons.both, NoneLeft(WATER), NoneLeft(FOOD)
+    TintIcon(both.icon, noWater)
+    TintIcon(both.icon2, noFood)
+    ShowCount(both, (noWater or noFood) and not BestCarriedItem(WATER) and not BestCarriedItem(FOOD), "")
+end
+
 local function ApplyFoodOrWater(kind, level, createRanks)
     local ranks = KINDS[kind].ranks
     local button = buttons[kind]
@@ -562,8 +607,6 @@ local function ApplyFoodOrWater(kind, level, createRanks)
     button.icon:SetTexture(shownItem and C_Item.GetItemIconByID(shownItem) or KINDS[kind].icon)
     button.unknown = BestKnownRank(ranks) == nil
     ShadeIcons(button)
-    local counted = level and button.tradeItem or own
-    button.count:SetText(counted and Carried(counted) or "")
 end
 
 -- The Food & Water button, from the ranks and items the two buttons chose.
@@ -591,25 +634,49 @@ local function ApplyBoth(level, createRanks)
     button.icon2:SetTexture(shownFood and C_Item.GetItemIconByID(shownFood) or KINDS.food.icon)
     button.unknown = BestKnownRank(WATER) == nil and BestKnownRank(FOOD) == nil
     ShadeIcons(button)
-    button.count:SetText("")
 end
 
-local function ApplyGem(createRanks)
+-- Every gem rank, best first, as in the "! Mana Gem" macro: the game uses the
+-- first one you carry. The click cannot change in combat, so one item there
+-- left the button dead once that gem was used (you carry one of each rank).
+local function UseGemText()
+    local lines = {}
+    for index = #GEMS, 1, -1 do
+        lines[#lines + 1] = "/use item:" .. GEMS[index].item
+    end
+    return table.concat(lines, "\n")
+end
+
+-- What the button shows: your best gem and how many you carry. Textures and
+-- text only, so it also follows your bags in combat.
+local function ShowGem()
     local button = buttons.gem
     local own = BestCarriedItem(GEMS)
     local rank = GemRankToCreate()
-    SetItemAction(button, "1", own)
-    SetItemAction(button, "3", own)
-    SetSpellAction(button, "2", rank)
-    button.mode = "use"
-    button.itemID, button.rank = own, rank
-    createRanks.gem = rank
     local known = BestKnownRank(GEMS)
+    button.itemID = own
     local shownItem = own or (rank and rank.item) or (known and known.item)
     button.icon:SetTexture(shownItem and C_Item.GetItemIconByID(shownItem) or KINDS.gem.icon)
     button.unknown = known == nil
     ShadeIcons(button)
-    button.count:SetText(own and CountCarried(GEMS) or "")
+    -- None left, as water and food (Dyre, 2026-12-16: "show a missing (but
+    -- castable) mana gem as red"): you know a rank and carry no gem.
+    local none = NoneLeft(GEMS)
+    TintIcon(button.icon, none)
+    ShowCount(button, none, own and CountCarried(GEMS) or "")
+end
+
+local function ApplyGem(createRanks)
+    local button = buttons.gem
+    local rank = GemRankToCreate()
+    local use = (BestKnownRank(GEMS) or BestCarriedItem(GEMS)) and UseGemText() or nil
+    SetMacroAction(button, "1", use)
+    SetMacroAction(button, "3", use)
+    SetSpellAction(button, "2", rank)
+    button.mode = "use"
+    button.rank = rank
+    createRanks.gem = rank
+    ShowGem()
 end
 
 local function ApplyActions()
@@ -623,6 +690,7 @@ local function ApplyActions()
     ApplyFoodOrWater("water", level, createRanks)
     ApplyFoodOrWater("food", level, createRanks)
     ApplyBoth(level, createRanks)
+    ShowStock()
     ApplyGem(createRanks)
     UpdateMacros(createRanks)
 end
@@ -644,6 +712,8 @@ function MTF.RefreshConjure()
         return
     end
     ApplyActions()
+    ShowStock()
+    ShowGem()
     UpdateGemCooldown()
     UpdateVisibility()
 end
@@ -1007,6 +1077,9 @@ local function ExplainCreate(button)
     if button.kind == "gem" then
         if not BestKnownRank(GEMS) then
             Say(string.format("You learn %s at level %d.", kind.spellName, FIRST_GEM_LEVEL))
+        elseif GemRankToCreate() then
+            -- You used a gem in this fight; right-click cannot change until it ends.
+            Say("You can conjure your next mana gem here after combat.")
         else
             Say("You already carry every mana gem you can conjure.")
         end
@@ -1022,6 +1095,49 @@ local function ExplainCreate(button)
     elseif button.level then
         Say(string.format("You know no %s rank a level %d player can use.", kind.spellName, button.level))
     end
+end
+
+-- The Mana Gem at full mana: the game refuses the gem and, from this button,
+-- shows no message (Dyre found in client, 2026-12-16), so MTF says why. The
+-- click itself ran before this, so a use that worked has not changed your
+-- mana yet: full mana here means the gem was refused. Not while the gems'
+-- cooldown runs (the sweep shows it) or while you are dead. Only where mana is
+-- readable (Classic Era): it is compared, and the line shows in red and in
+-- chat. On Forever your mana is secret, also out of combat (in client,
+-- 2026-12-16: UnitPower secret, UnitPowerMax readable), so there is no line.
+local MANA = 0
+local FULL_MANA_TEXT = "You're already at full mana."
+
+-- Whether a readable value says yes; a secret one counts as no.
+local function Plainly(value)
+    return not MTF.IsSecret(value) and (value == true or value == 1)
+end
+
+local function GemCoolingDown(itemID)
+    local start, duration, enable = ItemCooldown(itemID)
+    if MTF.IsSecret(start) or MTF.IsSecret(duration) or MTF.IsSecret(enable) then
+        return false
+    end
+    return type(start) == "number" and start > 0 and type(duration) == "number" and duration > 0
+        and enable ~= false and enable ~= 0
+end
+
+local function ExplainFullMana(itemID)
+    if type(UnitPower) ~= "function" or type(UnitPowerMax) ~= "function" or GemCoolingDown(itemID)
+        or (type(UnitIsDeadOrGhost) == "function" and Plainly(UnitIsDeadOrGhost("player"))) then
+        return
+    end
+    local mana, maximum = UnitPower("player", MANA), UnitPowerMax("player", MANA)
+    if not MTF.IsSecret(mana) and not MTF.IsSecret(maximum) and type(mana) == "number"
+        and type(maximum) == "number" then
+        if maximum > 0 and mana >= maximum then
+            Warn(FULL_MANA_TEXT)
+        end
+        return
+    end
+    -- Secret mana (Forever): no message. UIErrorsFrame's AddMessage refuses a
+    -- secret alpha from AddOn code (in client, 2026-12-16: "Secret values are
+    -- only allowed during untainted execution for this argument").
 end
 
 local function ExplainUse(button)
@@ -1050,6 +1166,13 @@ local function PostClick(button, mouseButton, down)
         else
             Say(string.format("You have no %s a level %d player can use. Right-click to conjure some first.",
                 KINDS[button.kind].noun, button.level))
+        end
+    elseif button.kind == "gem" then
+        local gem = BestCarriedItem(GEMS)
+        if gem then
+            ExplainFullMana(gem)
+        else
+            ExplainUse(button)
         end
     elseif not button.itemID then
         ExplainUse(button)
@@ -1152,6 +1275,8 @@ local function ShowTooltip(button)
     if button.rank then
         GameTooltip:AddLine("Right-click: conjure " .. (ItemName(button.rank.item) or kind.noun)
             .. (button.mode == "trade" and ", the best your target can use." or "."), 1, 1, 1, true)
+    elseif button.kind == "gem" and GemRankToCreate() then
+        GameTooltip:AddLine("Right-click: conjure your next mana gem after combat.", 0.7, 0.7, 0.7, true)
     elseif button.kind == "gem" then
         GameTooltip:AddLine("Right-click: you already carry every gem you can conjure.", 0.7, 0.7, 0.7, true)
     else
@@ -1168,9 +1293,6 @@ local function CreateConjureButton(bar, name, kind)
     local button = CreateFrame("Button", name, bar, "SecureActionButtonTemplate")
     button.kind = kind
     button:SetSize(BUTTON_SIZE, BUTTON_SIZE)
-    if not MTF.HasBarLayout() then
-        button:SetPoint("LEFT", bar, "LEFT", PADDING + (KINDS[kind].order - 1) * (BUTTON_SIZE + BUTTON_GAP), 0)
-    end
     button:RegisterForClicks("AnyUp", "AnyDown")
     -- Act on the release, as WTF's buttons do; mouse clicks are unaffected.
     button:SetAttribute("useOnKeyDown", false)
@@ -1206,18 +1328,38 @@ local function CreateConjureButton(bar, name, kind)
     return button
 end
 
--- The buttons as a row or a column (Dyre's Toolkit 2.18.0, which moves them
--- only out of combat and keeps the bar's center on a switch); with an older
--- Toolkit, the row placed in CreateConjureButton.
+-- The buttons in the player's order, as a row or a column (Dyre's Toolkit
+-- 2.18.0, which moves them only out of combat and keeps the bar's center on a
+-- switch); with an older Toolkit, a row MTF places, also only out of combat.
 function MTF.LayoutConjureBar()
-    if not MTF.conjureWidget or not MTF.HasBarLayout() then
+    if not MTF.conjureWidget then
         return
     end
     local list = {}
-    for _, kind in ipairs(BUTTON_ORDER) do
+    for _, kind in ipairs(MTF.db.conjure.order) do
         list[#list + 1] = buttons[kind]
     end
-    MTF.conjureWidget:LayoutButtons(list, {size = BUTTON_SIZE, gap = BUTTON_GAP, padding = PADDING})
+    if MTF.HasBarLayout() then
+        MTF.conjureWidget:LayoutButtons(list, {size = BUTTON_SIZE, gap = BUTTON_GAP, padding = PADDING})
+        return
+    end
+    conjure.layoutPending = InCombatLockdown() and true or false
+    if conjure.layoutPending then
+        return
+    end
+    for index, button in ipairs(list) do
+        button:ClearAllPoints()
+        button:SetPoint("LEFT", buttons.bar, "LEFT", PADDING + (index - 1) * (BUTTON_SIZE + BUTTON_GAP), 0)
+    end
+end
+
+-- A button's name and icon for the order list (Options.lua); Food & Water has
+-- two icons, half of each.
+function MTF.ConjureButtonLook(kind)
+    if kind == "both" then
+        return KINDS.both.label, KINDS.water.icon, KINDS.food.icon
+    end
+    return KINDS[kind].label, KINDS[kind].icon
 end
 
 -- /mtf conjure: what you carry and the share stack size.
@@ -1267,6 +1409,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         -- InCombatLockdown is not yet true while this event is handled.
         inCombat = true
         ShadeAllIcons()
+        MTF.CloseButtonOrder()
         return
     elseif event == "BAG_UPDATE_COOLDOWN" then
         UpdateGemCooldown()
@@ -1274,6 +1417,9 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_REGEN_ENABLED" then
         inCombat = false
         ShadeAllIcons()
+        if conjure.layoutPending then
+            MTF.LayoutConjureBar()
+        end
         if conjure.pending then
             MTF.RefreshConjure()
         end
@@ -1394,8 +1540,13 @@ function MTF.ReportConjureDebug()
     local gem = BestCarriedItem(GEMS)
     if gem then
         local start, duration, enable = ItemCooldown(gem)
-        MTF.Report(string.format("debug_conjure gemCooldown item=%d start=%s duration=%s enable=%s combat=%s", gem,
-            MTF.Describe(start), MTF.Describe(duration), MTF.Describe(enable), tostring(inCombat)))
+        local usable, noMana
+        if type(C_Item.IsUsableItem) == "function" then
+            usable, noMana = C_Item.IsUsableItem(gem)
+        end
+        MTF.Report(string.format("debug_conjure gemCooldown item=%d start=%s duration=%s enable=%s combat=%s "
+            .. "usable=%s noMana=%s", gem, MTF.Describe(start), MTF.Describe(duration), MTF.Describe(enable),
+            tostring(inCombat), MTF.Describe(usable), MTF.Describe(noMana)))
     else
         MTF.Report("debug_conjure gemCooldown none (no gem carried)")
     end

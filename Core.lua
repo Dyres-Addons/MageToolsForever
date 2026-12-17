@@ -306,6 +306,25 @@ function MTF.SanitizeOpacity(value)
     return math.max(OPACITY.min, math.min(OPACITY.max, stepped))
 end
 
+-- The conjure bar's buttons in their default order, and a saved order
+-- repaired: each button once, and a missing one last, in the default order.
+MTF.CONJURE_ORDER = {"water", "food", "both", "gem"}
+function MTF.SanitizeConjureOrder(saved)
+    local order, missing = {}, {}
+    for _, kind in ipairs(MTF.CONJURE_ORDER) do
+        missing[kind] = true
+    end
+    for _, list in ipairs({type(saved) == "table" and saved or {}, MTF.CONJURE_ORDER}) do
+        for _, kind in ipairs(list) do
+            if missing[kind] then
+                missing[kind] = nil
+                order[#order + 1] = kind
+            end
+        end
+    end
+    return order
+end
+
 function MTF.SanitizeDB(db)
     if type(db) ~= "table" then
         db = {}
@@ -323,6 +342,7 @@ function MTF.SanitizeDB(db)
         orientation = conjure.orientation == "vertical" and "vertical" or nil,
         opacityOut = MTF.SanitizeOpacity(conjure.opacityOut),
         opacityIn = MTF.SanitizeOpacity(conjure.opacityIn),
+        order = MTF.SanitizeConjureOrder(conjure.order),
     }
     local portals = type(db.portals) == "table" and db.portals or {}
     db.portals = {
@@ -535,6 +555,7 @@ function MTF.ApplyProfile()
     MTF.ApplyConjureMacros()
     -- The Toolkit does not lay the buttons out again for a copied orientation.
     MTF.LayoutConjureBar()
+    MTF.RefreshButtonOrder()
     MTF.RefreshConjure()
     MTF.RefreshPortals()
     local page = MTF.announcePage

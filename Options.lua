@@ -13,6 +13,8 @@ local ANNOUNCE_TITLE = "Announce"
 -- The companion sections' names while their owners are missing (see SectionTitle).
 local SHIELD_TITLE = "Shield display"
 local REMINDERS_TITLE = "Reminders"
+local LOW_MANA_TITLE = "Low mana warning"
+local LOW_HEALTH_TITLE = "Low health warning"
 local CHIMES_TITLE = "Chimes"
 local PROCS_TITLE = "Procs"
 local CUES_TITLE = "Debuff Cues"
@@ -111,6 +113,245 @@ local function AddBarLayout(page, layout, widget, tooltip, modify)
     end
 end
 
+-- The button order window (a CurseForge player asked to change the icons'
+-- order; Dyre: "Drag list"): one row for each conjure bar button, also one the
+-- Mage cannot use yet. Dragging a row moves its button on the bar, with the
+-- drop line of Hunter Tools Forever's food list (FoodList.lua). Plain frames,
+-- nothing secure; it opens only out of combat and closes when combat starts.
+local ORDER_WIDTH, ORDER_ROW, ORDER_ICON, ORDER_TOP, ORDER_BOTTOM = 260, 30, 24, 60, 44
+local ORDER_LINE = 3
+local ORDER_GOLD = {1, 0.82, 0}
+local orderWindow, orderGhost, orderLine, orderDragged
+local orderRows = {}
+
+local function ConjureOrder()
+    return MTF.db.conjure.order
+end
+
+-- The gap between rows nearest the mouse: 0 anywhere above the first row to
+-- the row count anywhere below the last. nil beside the window: a drop there
+-- cancels.
+local function OrderGap()
+    local x, y = GetCursorPosition()
+    local scale = orderWindow:GetEffectiveScale()
+    x, y = x / scale, y / scale
+    if x < orderWindow:GetLeft() or x > orderWindow:GetRight() then
+        return nil
+    end
+    local gap = math.floor((orderWindow:GetTop() - ORDER_TOP - y) / ORDER_ROW + 0.5)
+    return math.max(0, math.min(#orderRows, gap))
+end
+
+-- A gold line where the row would drop.
+local function PlaceOrderLine()
+    local gap = OrderGap()
+    orderLine:SetShown(gap ~= nil)
+    if gap then
+        orderLine:ClearAllPoints()
+        orderLine:SetPoint("TOPLEFT", orderWindow, "TOPLEFT", 8, -ORDER_TOP - gap * ORDER_ROW + ORDER_LINE / 2)
+    end
+end
+
+-- Two halves for Food & Water, as on the bar.
+local function CreateOrderIcons(parent, size)
+    parent.icon = parent:CreateTexture(nil, "ARTWORK")
+    parent.icon:SetPoint("LEFT")
+    parent.icon2 = parent:CreateTexture(nil, "ARTWORK")
+    parent.icon2:SetSize(size / 2, size)
+    parent.icon2:SetPoint("LEFT", size / 2, 0)
+    parent.icon2:SetTexCoord(0.5, 0.93, 0.07, 0.93)
+    parent.iconSize = size
+end
+
+local function SetOrderIcons(parent, icon, icon2)
+    parent.icon:SetTexture(icon)
+    parent.icon:SetSize(icon2 and parent.iconSize / 2 or parent.iconSize, parent.iconSize)
+    parent.icon:SetTexCoord(0.07, icon2 and 0.5 or 0.93, 0.07, 0.93)
+    parent.icon2:SetTexture(icon2)
+    parent.icon2:SetShown(icon2 ~= nil)
+end
+
+-- The picture that follows the mouse shows only while a row is dragged, so its
+-- OnUpdate (the line) runs only then.
+local function StartOrderDrag(index)
+    if InCombatLockdown() then
+        return
+    end
+    if not orderGhost then
+        orderGhost = CreateFrame("Frame", nil, UIParent)
+        orderGhost:SetSize(ORDER_ICON * 1.5, ORDER_ICON * 1.5)
+        orderGhost:SetFrameStrata("TOOLTIP")
+        orderGhost:SetMovable(true)
+        CreateOrderIcons(orderGhost, ORDER_ICON * 1.5)
+        orderGhost:SetScript("OnUpdate", PlaceOrderLine)
+        -- Its own frame over the rows, which would cover a line of the window's.
+        orderLine = CreateFrame("Frame", nil, orderWindow)
+        orderLine:SetFrameLevel(orderWindow:GetFrameLevel() + 20)
+        orderLine:SetSize(ORDER_WIDTH - 16, ORDER_LINE)
+        local gold = orderLine:CreateTexture(nil, "OVERLAY")
+        gold:SetAllPoints()
+        gold:SetColorTexture(ORDER_GOLD[1], ORDER_GOLD[2], ORDER_GOLD[3])
+    end
+    orderDragged = index
+    local x, y = GetCursorPosition()
+    local scale = UIParent:GetEffectiveScale()
+    local _, icon, icon2 = MTF.ConjureButtonLook(ConjureOrder()[index])
+    SetOrderIcons(orderGhost, icon, icon2)
+    orderGhost:ClearAllPoints()
+    orderGhost:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+    orderGhost:Show()
+    orderGhost:StartMoving()
+    PlaceOrderLine()
+    orderRows[index]:SetAlpha(0.4)
+end
+
+local function EndOrderDrag()
+    if not orderDragged then
+        return nil
+    end
+    local from = orderDragged
+    orderDragged = nil
+    orderGhost:StopMovingOrSizing()
+    orderGhost:Hide()
+    orderLine:Hide()
+    orderRows[from]:SetAlpha(1)
+    return from
+end
+
+local function SetConjureOrder(order)
+    MTF.db.conjure.order = MTF.SanitizeConjureOrder(order)
+    MTF.LayoutConjureBar()
+    MTF.RefreshButtonOrder()
+end
+
+local function DropOrderRow()
+    local from = EndOrderDrag()
+    local gap = from and OrderGap()
+    if not gap or InCombatLockdown() then
+        return
+    end
+    local order = {}
+    for index, kind in ipairs(ConjureOrder()) do
+        order[index] = kind
+    end
+    -- The gaps count the dragged row too; one beside it changes nothing.
+    table.insert(order, gap < from and gap + 1 or gap, table.remove(order, from))
+    SetConjureOrder(order)
+end
+
+local function OrderLabel(parent, font, text, ...)
+    local label = parent:CreateFontString(nil, "ARTWORK", font)
+    label:SetPoint(...)
+    label:SetText(text)
+    return label
+end
+
+local function CreateOrderRow(index)
+    local row = CreateFrame("Button", nil, orderWindow)
+    row:SetSize(ORDER_WIDTH - 24, ORDER_ROW)
+    row:SetPoint("TOPLEFT", 12, -ORDER_TOP - (index - 1) * ORDER_ROW)
+    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    row:RegisterForDrag("LeftButton")
+    row:SetScript("OnDragStart", function() StartOrderDrag(index) end)
+    row:SetScript("OnDragStop", DropOrderRow)
+    CreateOrderIcons(row, ORDER_ICON)
+    row.name = OrderLabel(row, "GameFontHighlight", "", "LEFT", ORDER_ICON + 8, 0)
+    orderRows[index] = row
+end
+
+local function CreateOrderWindow()
+    orderWindow = CreateFrame("Frame", "MageToolsForeverButtonOrder", UIParent, "BackdropTemplate")
+    orderWindow:SetSize(ORDER_WIDTH, ORDER_TOP + #MTF.CONJURE_ORDER * ORDER_ROW + ORDER_BOTTOM)
+    orderWindow:SetPoint("CENTER")
+    orderWindow:SetFrameStrata("DIALOG")
+    orderWindow:SetToplevel(true)
+    orderWindow:SetBackdrop({bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
+        insets = {left = 3, right = 3, top = 3, bottom = 3}})
+    orderWindow:SetBackdropColor(0.08, 0.06, 0.03)
+    orderWindow:SetBackdropBorderColor(ORDER_GOLD[1], ORDER_GOLD[2], ORDER_GOLD[3])
+    orderWindow:SetClampedToScreen(true)
+    orderWindow:EnableMouse(true)
+    orderWindow:SetMovable(true)
+    orderWindow:RegisterForDrag("LeftButton")
+    orderWindow:SetScript("OnDragStart", orderWindow.StartMoving)
+    orderWindow:SetScript("OnDragStop", orderWindow.StopMovingOrSizing)
+    OrderLabel(orderWindow, "GameFontNormal", "Conjure bar buttons", "TOPLEFT", 12, -12)
+    OrderLabel(orderWindow, "GameFontHighlightSmall", "Drag to change the order.", "TOPLEFT", 12, -34)
+    local close = CreateFrame("Button", nil, orderWindow, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", 0, 0)
+    close:SetScript("OnClick", MTF.CloseButtonOrder)
+    orderWindow.reset = CreateFrame("Button", nil, orderWindow, "UIPanelButtonTemplate")
+    orderWindow.reset:SetSize(120, 22)
+    orderWindow.reset:SetPoint("BOTTOMLEFT", 12, 12)
+    orderWindow.reset:SetText("Default order")
+    orderWindow.reset:SetScript("OnClick", function()
+        if not InCombatLockdown() then
+            SetConjureOrder(nil)
+        end
+    end)
+    for index = 1, #MTF.CONJURE_ORDER do
+        CreateOrderRow(index)
+    end
+    orderWindow:SetScript("OnHide", EndOrderDrag)
+    if type(UISpecialFrames) == "table" then
+        table.insert(UISpecialFrames, "MageToolsForeverButtonOrder")
+    end
+    orderWindow:Hide()
+end
+
+-- Redraws an open window, also after a profile copy.
+function MTF.RefreshButtonOrder()
+    if not orderWindow or not orderWindow:IsShown() then
+        return
+    end
+    EndOrderDrag()
+    local changed = false
+    for index, kind in ipairs(ConjureOrder()) do
+        local label, icon, icon2 = MTF.ConjureButtonLook(kind)
+        orderRows[index].name:SetText(label)
+        SetOrderIcons(orderRows[index], icon, icon2)
+        changed = changed or kind ~= MTF.CONJURE_ORDER[index]
+    end
+    orderWindow.reset:SetEnabled(changed)
+end
+
+-- Also as combat starts: hiding ends a drag without a drop.
+function MTF.CloseButtonOrder()
+    if orderWindow then
+        EndOrderDrag()
+        orderWindow:Hide()
+    end
+end
+
+function MTF.ToggleButtonOrder()
+    if InCombatLockdown() then
+        MTF.Report("You can change the button order after combat.")
+    elseif orderWindow and orderWindow:IsShown() then
+        MTF.CloseButtonOrder()
+    else
+        if not orderWindow then
+            CreateOrderWindow()
+        end
+        orderWindow:Show()
+        orderWindow:Raise()
+        MTF.RefreshButtonOrder()
+    end
+end
+
+local function AddButtonOrder(layout)
+    if not MTF.conjureWidget or type(CreateSettingsButtonInitializer) ~= "function"
+        or type(layout) ~= "table" or type(layout.AddInitializer) ~= "function" then
+        return
+    end
+    local row = WhileOn(CreateSettingsButtonInitializer("Button order", "Change order", MTF.ToggleButtonOrder,
+        "Opens a list where you drag the conjure bar's buttons into the order you want.", true), ConjureOn)
+    if MTF.toolkit and type(MTF.toolkit.GreyButtonLabel) == "function" then
+        MTF.toolkit.GreyButtonLabel(row)
+    end
+    layout:AddInitializer(row)
+end
+
 -- "Keep conjure macros" stays usable with the bar off: the macros work
 -- without it. The share size, Shift-click, and the bar's size are the bar's.
 local function AddConjurePage(parent)
@@ -140,6 +381,7 @@ local function AddConjurePage(parent)
         RefreshConjure), ConjureOn)
     AddBarLayout(page, layout, MTF.conjureWidget,
         "Whether the conjure bar's buttons go side by side or top to bottom.", ConjureOn)
+    AddButtonOrder(layout)
     AddWidgetSizes(page, layout, MTF.conjureWidget,
         {scale = "How big the conjure bar is, in percent."},
         ConjureOn)
@@ -196,7 +438,7 @@ local function AddSection(page, layout, section)
     if type(toolkit.AddSettingsSection) == "function" then
         local primer = type(toolkit.AddSettingsPrimer) == "function" and MTF.COMPANION_PRIMERS[section.key] or nil
         toolkit.AddSettingsSection(page, layout, {addon = companion.addon, key = section.key, host = SETTINGS_HOST,
-            link = link, primer = primer, part = SplitSections() and "rest" or nil})
+            link = link, primer = primer, part = SplitSections() and not section.onPage and "rest" or nil})
     else
         toolkit.AddSettingsLink(page, layout, link)
     end
@@ -219,6 +461,10 @@ MTF.COMPANION_PRIMERS = {
     reminders = "Dyre's Buff Reminders shows an icon when Arcane Intellect, your armor, or Dampen or Amplify "
         .. "Magic is missing, and warns when your Arcane Powder runs low. Install Dyre's Buff Reminders "
         .. "from CurseForge.",
+    lowMana = "Dyre's Buff Reminders can warn you on screen and with a sound while your mana is low, so you "
+        .. "drink before the next fight. Install Dyre's Buff Reminders from CurseForge.",
+    lowHealth = "Dyre's Buff Reminders can warn you on screen and with a sound while your health is low, so "
+        .. "you heal up before the next fight. Install Dyre's Buff Reminders from CurseForge.",
     chimes = "Dyre's Buff Reminders plays a sound just before Blink, Frost Nova, and your other important "
         .. "spells are ready again, so you know without watching your action bars. Install Dyre's Buff "
         .. "Reminders from CurseForge.",
@@ -242,6 +488,16 @@ local SECTIONS = {
         button = "Open Buff Reminders settings",
         tooltip = "Opens Dyre's Buff Reminders, which shows an icon when Arcane Intellect, your armor, or "
             .. "Dampen or Amplify Magic is missing."},
+    -- Dyre, 2026-12-16: DBR's low mana and low health warnings, both off by
+    -- default, on their own pages after Reminders. onPage: the whole section,
+    -- top switch too, stays on its page (Dyre, 2026-12-17: players would not
+    -- look for the switch on the top page).
+    lowMana = {companion = MTF.COMPANIONS[2], key = "lowMana", title = LOW_MANA_TITLE, onPage = true,
+        button = "Open Buff Reminders settings",
+        tooltip = "Opens Dyre's Buff Reminders, which warns you while your mana is low."},
+    lowHealth = {companion = MTF.COMPANIONS[2], key = "lowHealth", title = LOW_HEALTH_TITLE, onPage = true,
+        button = "Open Buff Reminders settings",
+        tooltip = "Opens Dyre's Buff Reminders, which warns you while your health is low."},
     chimes = {companion = MTF.COMPANIONS[2], key = "chimes", title = CHIMES_TITLE,
         button = "Open Buff Reminders settings",
         tooltip = "Opens Dyre's Buff Reminders, which plays a sound just before Blink, Frost Nova, and your "
@@ -269,6 +525,8 @@ local SECTIONS = {
 local COMPANION_PAGES = {
     {"shield"},
     {"reminders"},
+    {"lowMana"},
+    {"lowHealth"},
     {"chimes"},
     {"procs", "cues"},
     {"control"},
@@ -280,8 +538,10 @@ local function AddCompanionMasters(page, layout)
     end
     for _, keys in ipairs(COMPANION_PAGES) do
         for _, key in ipairs(keys) do
-            MTF.toolkit.AddSettingsSection(page, layout, {addon = SECTIONS[key].companion.addon,
-                key = key, host = SETTINGS_HOST, part = "master"})
+            if not SECTIONS[key].onPage then
+                MTF.toolkit.AddSettingsSection(page, layout, {addon = SECTIONS[key].companion.addon,
+                    key = key, host = SETTINGS_HOST, part = "master"})
+            end
         end
     end
 end
