@@ -1162,6 +1162,12 @@ local function fixture(options)
         env.DyresToolkit.RegisterAddOn({addon = addon, title = addon,
             openSettings = function() state.openedCompanion[#state.openedCompanion + 1] = addon end})
     end
+    -- options.sectionBuilds: {{addon, key, title, build}}, registered with the
+    -- real Toolkit as the owner does (the owner needs options.family).
+    for _, spec in ipairs(options.sectionBuilds or {}) do
+        local ok, problem = env.DyresToolkit.RegisterSettingsSection(spec)
+        equal(ok, true, "section registered: " .. tostring(problem))
+    end
     state.emit("ADDON_LOADED", "MageToolsForever")
     state.emit("PLAYER_LOGIN")
 
@@ -2927,6 +2933,7 @@ test("the companion pages show the companions' own settings through the Toolkit"
         {"Reminders", "DyresBuffReminders", "reminders", "Open Buff Reminders settings"},
         {"Low mana warning", "DyresBuffReminders", "lowMana", "Open Buff Reminders settings"},
         {"Low health warning", "DyresBuffReminders", "lowHealth", "Open Buff Reminders settings"},
+        {"Arcane Blast counter", "DyresBuffReminders", "arcaneBlastCounter", "Open Buff Reminders settings"},
         {"Chimes", "DyresBuffReminders", "chimes", "Open Buff Reminders settings"},
         {"Procs", "DyresBuffReminders", "procs", "Open Buff Reminders settings"},
         {"Procs", "DyresDebuffTracker", "cues", "Open Debuff Tracker settings"},
@@ -2968,6 +2975,7 @@ test("the companion pages show the companions' own settings through the Toolkit"
         {"Arcane Intellect, your armor", "Install Dyre's Buff Reminders from CurseForge."},
         {"while your mana is low", "Install Dyre's Buff Reminders from CurseForge."},
         {"while your health is low", "Install Dyre's Buff Reminders from CurseForge."},
+        {"your Arcane Blast stacks", "Install Dyre's Buff Reminders from CurseForge."},
         {"Blink, Frost Nova", "Install Dyre's Buff Reminders from CurseForge."},
         {"Missile Barrage, Fingers of Frost, or Clearcasting", "Install Dyre's Buff Reminders from CurseForge."},
         {"Winter's Chill", "Install Dyre's Debuff Tracker from CurseForge."},
@@ -3027,6 +3035,8 @@ test("each companion's top switch is on MTF's top page, the rest on its own page
         -- Dyre, 2026-12-17: the low warnings keep their switch on their own page.
         {"Low mana warning", "DyresBuffReminders", "lowMana", onPage = true},
         {"Low health warning", "DyresBuffReminders", "lowHealth", onPage = true},
+        -- Dyre, 2026-12-17: the Arcane Blast counter too.
+        {"Arcane Blast counter", "DyresBuffReminders", "arcaneBlastCounter", onPage = true},
         {"Chimes", "DyresBuffReminders", "chimes"},
         {"Procs", "DyresBuffReminders", "procs"},
         {"Procs", "DyresDebuffTracker", "cues"},
@@ -3035,7 +3045,7 @@ test("each companion's top switch is on MTF's top page, the rest on its own page
     local state = mage({sections = "rows", sectionsVersion = 3,
         companions = {"DyresShieldsUp", "DyresBuffReminders", "DyresDebuffTracker"}})
     local main = state.categories["Mage Tools Forever"]
-    equal(#state.masterCalls, #want - 2, "one top switch per section, but the low warnings")
+    equal(#state.masterCalls, #want - 3, "one top switch per section, but the onPage ones")
     equal(#state.pageCalls, #want, "one page call per section")
     local m = 0
     for i, entry in ipairs(want) do
@@ -3065,7 +3075,7 @@ test("each companion's top switch is on MTF's top page, the rest on its own page
     equal(main.initializers[2].setting.variable, "MTF_PORTALS_ENABLED")
     -- Without the companions, the Toolkit adds no top switch; each page has the link.
     local alone = mage({sections = "link", sectionsVersion = 3})
-    equal(#alone.masterCalls, #want - 2, "asked for each, but the low warnings")
+    equal(#alone.masterCalls, #want - 3, "asked for each, but the onPage ones")
     equal(#alone.categories["Mage Tools Forever"].initializers, 2, "only MTF's own switches")
     for _, entry in ipairs(want) do
         local found = 0
@@ -3075,13 +3085,46 @@ test("each companion's top switch is on MTF's top page, the rest on its own page
         equal(found, entry[1] == "Procs" and 2 or 1, entry[1] .. ": a link per section")
     end
 end)
+test("the Arcane Blast counter page shows DBR's rows, or its link where DBR adds none", function()
+    -- Dyre, 2026-12-17: the whole section on its own page; Classic Era has no
+    -- Arcane Blast, so DBR's build gives false there and the Toolkit draws the link.
+    local function page(rows)
+        local built = {}
+        local state = mage({family = {DyresBuffReminders = true}, companions = {"DyresBuffReminders"},
+            sectionsVersion = 3, sectionBuilds = {{addon = "DyresBuffReminders", key = "arcaneBlastCounter",
+                title = "Arcane Blast counter", build = function(category, layout, ctx)
+                    built[#built + 1] = ctx.part
+                    return rows
+                end}}})
+        return state, built
+    end
+    local forever, built = page(true)
+    local abc = forever.categories["Arcane Blast counter"]
+    equal(type(abc), "table", "its own page")
+    equal(abc.parent, forever.categories["Mage Tools Forever"])
+    equal(#built, 1, "built once: on its page, not on the top page")
+    equal(built[1], "all", "no part: the whole section, its switch too")
+    for _, item in ipairs(abc.headings or {}) do
+        equal(item.button, nil, "no link while DBR draws its rows")
+    end
+    equal(forever.categories["Combo point counter"], nil, "no Combo point counter page")
+    local era, eraBuilt = page(false)
+    equal(#eraBuilt, 1)
+    local links = {}
+    for _, item in ipairs(era.categories["Arcane Blast counter"].headings or {}) do
+        if item.button then links[#links + 1] = item end
+    end
+    equal(#links, 1, "the link instead of rows")
+    equal(links[1].buttonText, "Open Buff Reminders settings")
+    equal(#era.toolkit.SettingsSectionFailures(), 0, "no failed build")
+end)
 test("each companion page and its link take the owner's name for the section", function()
     -- Dyre, 2026-11-27: "let's have the same name used consistently everywhere".
     local titles = {DyresShieldsUp = {shield = "Shields"}, DyresBuffReminders = {reminders = "Buffs",
-        lowMana = "Mana alarm", lowHealth = "Health alarm", chimes = "Cooldowns", procs = "Proc alerts"},
+        lowMana = "Mana alarm", lowHealth = "Health alarm", arcaneBlastCounter = "Blast stacks", chimes = "Cooldowns", procs = "Proc alerts"},
         DyresDebuffTracker = {cues = "Chill", control = "Crowd control"}}
     local state = mage({sections = "link", sectionTitles = titles})
-    for _, title in ipairs({"Shields", "Buffs", "Mana alarm", "Health alarm", "Cooldowns", "Proc alerts",
+    for _, title in ipairs({"Shields", "Buffs", "Mana alarm", "Health alarm", "Blast stacks", "Cooldowns", "Proc alerts",
             "Crowd control"}) do
         equal(type(state.categories[title]), "table", title .. ": the owner's name")
     end
@@ -3095,7 +3138,8 @@ test("each companion page and its link take the owner's name for the section", f
     equal(type(state.categories.Portals), "table")
     -- Without the owners (or SettingsSectionTitle), the same words as fallbacks.
     local alone = mage({sections = "link"})
-    for _, title in ipairs({"Shield display", "Reminders", "Low mana warning", "Low health warning", "Chimes",
+    for _, title in ipairs({"Shield display", "Reminders", "Low mana warning", "Low health warning",
+            "Arcane Blast counter", "Chimes",
             "Procs", "Crowd Control"}) do
         equal(type(alone.categories[title]), "table", title .. ": the fallback name")
     end
@@ -3105,6 +3149,7 @@ test("each companion page and its link take the owner's name for the section", f
     local linkNames = {
         ["Shield display"] = {"Shield display"}, Reminders = {"Reminders"},
         ["Low mana warning"] = {"Low mana warning"}, ["Low health warning"] = {"Low health warning"},
+        ["Arcane Blast counter"] = {"Arcane Blast counter"},
         Chimes = {"Chimes"},
         Procs = {"Procs", "Debuff Cues"}, ["Crowd Control"] = {"Crowd Control"},
     }
@@ -3537,13 +3582,14 @@ test("every tooltip MTF writes is one plain sentence", function()
             check(initializer.tooltip, "Portals: " .. initializer.setting.name)
         end
     end
-    for _, title in ipairs({"Shield display", "Reminders", "Low mana warning", "Low health warning", "Chimes",
+    for _, title in ipairs({"Shield display", "Reminders", "Low mana warning", "Low health warning",
+            "Arcane Blast counter", "Chimes",
             "Procs", "Crowd Control"}) do
         for _, item in ipairs(state.categories[title].headings) do
             if item.button then check(item.tooltip, title .. ": link") end
         end
     end
-    equal(checked, hasBarLayout(state) and 17 or 15, "every tooltip MTF writes")
+    equal(checked, hasBarLayout(state) and 18 or 16, "every tooltip MTF writes")
 end)
 test("without Dyre's Shields Up or Dyre's Buff Reminders MTF says once what to install or enable", function()
     local function lines(state, fragment)

@@ -4,6 +4,10 @@ Player-facing changes for each Mage Tools Forever release, newest first. The
 release builder copies the section for the TOC version into the GitHub release
 notes and the CurseForge changelog, and fails if that section is missing.
 
+## 1.11.0
+### Features
+- New **Arcane Blast counter** page shows the Arcane Blast counter from Dyre's Buff Reminders on WoW: Forever. It counts your Arcane Blast stacks in a row of cells that turns green at the stack count you pick, with a sound for each stack if you want one. It's off until you turn it on, and the switch is on the page itself.
+
 ## 1.10.0
 ### Features
 - You can now put the conjure bar's buttons in any order you like. Click **Change order** on the Conjure settings page and drag the buttons up or down in the list, and the bar follows as you drop them. **Default order** puts them back. Thanks to a player on CurseForge for the idea!

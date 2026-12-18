@@ -39,7 +39,12 @@ feature set; do not add speculative features or frameworks without agreement.
   health warning (DyresBuffReminders, "lowHealth") (Dyre, 2026-12-16: DBR's
   low mana and low health warnings, both off by default; their own pages
   after Reminders; DBR builds them only with Toolkit
-  `SETTINGS_SECTIONS_VERSION` 2, else the link), Chimes (DyresBuffReminders,
+  `SETTINGS_SECTIONS_VERSION` 2, else the link), Arcane Blast counter
+  (DyresBuffReminders, "arcaneBlastCounter"; Dyre, 2026-12-17: its own page
+  after Low health warning; DBR adds no rows on Classic Era, which has no
+  Arcane Blast, so its build returns false and the Toolkit draws the link, as
+  for any section without rows; DBR's "comboCounter" is for Rogues and Druids,
+  so MTF does not show it), Chimes (DyresBuffReminders,
   "chimes"), Procs
   (DyresBuffReminders, "procs"; Dyre, 2026-11-27: "mage proc arcs from DBR
   are not in MTF, we should add a Procs panel"; no filter, DBR shows the
@@ -52,7 +57,7 @@ feature set; do not add speculative features or frameworks without agreement.
   also the owner's own heading and its switch's label on MTF's top page; a
   page with two sections takes the first's. While the owner is missing, the
   same words: Shield display, Reminders, Low mana warning, Low health warning,
-  Chimes, Procs, Debuff Cues, Crowd Control
+  Arcane Blast counter, Chimes, Procs, Debuff Cues, Crowd Control
   (the Polymorph page before; DDT names its sections so).
   MTF's own pages keep their names (Conjure, Portals, Announce). The owner's rows read and write its own
   live settings; MTF saves none of them. Without the owner's section (not
@@ -75,7 +80,7 @@ feature set; do not add speculative features or frameworks without agreement.
   page has, after "Conjure bar" and "Portal bar", each companion's top switch
   (`part = "master"`, `COMPANION_MASTERS`, in the sub-page order: shield,
   reminders, chimes, procs, cues, control), with the
-  owner's labels. lowMana and lowHealth are `onPage` (Dyre, 2026-12-17:
+  owner's labels. lowMana, lowHealth, and arcaneBlastCounter are `onPage` (Dyre, 2026-12-17:
   off by default, and players would not look for the switch on the top
   page): no top switch, and their pages ask for the whole section, top
   switch too, with no `part`; with the owner

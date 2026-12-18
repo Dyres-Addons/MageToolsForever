@@ -11,12 +11,14 @@ and Dyre's Buff Reminders.** Since 1.2.0, MTF no longer has its own copies:
 shows Arcane Intellect, your armor, and Dampen or Amplify Magic, and plays the
 cooldown chimes, for every class. The CurseForge app installs both with Mage
 Tools Forever, and they take over your MTF settings once. MTF's Shield display,
-Reminders, Low mana warning, Low health warning, Chimes, Procs, and Crowd
-Control settings pages show their settings
+Reminders, Low mana warning, Low health warning, Arcane Blast counter, Chimes,
+Procs, and Crowd Control settings pages show their settings
 (with Dyre's Toolkit 2.17.0 or later), or a button that opens them. Without
 one of them, MTF works and says once in chat what to install (or enable).
 Dyre's Buff Reminders can also warn you on screen and with a sound while your
-mana or health is low; both warnings are off until you turn them on.
+mana or health is low; both warnings are off until you turn them on. On
+WoW: Forever, it can also count your Arcane Blast stacks (the Arcane Blast
+counter, off until you turn it on).
 Proc arcs, such as Missile Barrage and Fingers of Frost, are in Dyre's Buff
 Reminders, Winter's Chill is in Dyre's Debuff Tracker (on MTF's Procs page),
 and the Polymorph bar is in Dyre's Debuff Tracker (see

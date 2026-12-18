@@ -226,6 +226,15 @@ ubuntu-24.04's `lua5.1` package and native `python3`.
       Reminders, Chimes, Procs, Debuff Cues, and Crowd Control switches, each
       with its page's name; turn one off, and its page's settings are greyed
       and the feature stops. Without a companion, no switch for it.
+- [ ] Arcane Blast counter page (with Dyre's Buff Reminders that offers it):
+      on Forever, a page "Arcane Blast counter" after Low health warning holds
+      the counter's own switch and its rows (Stack target, Theme, Side, Sound
+      for each stack, size, opacity); MTF's main page has no switch for it.
+      Turn it on there: the counter shows on the next Arcane Blast, and DBR's
+      own page shows the same change. No Combo point counter page. On Classic
+      Era, the same page shows only the "Open Buff Reminders settings" button,
+      with no Lua error. Without Dyre's Buff Reminders, the page shows the
+      primer box over the greyed button.
 - [ ] Greying: turn Conjure bar off: on the Conjure page, Share stack size,
       Trade only with Shift-click, Layout, Bar size, and Reset size are greyed; Keep
       conjure macros is not, and the macros still work. Turn Portal bar off:

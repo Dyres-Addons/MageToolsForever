@@ -15,6 +15,7 @@ local SHIELD_TITLE = "Shield display"
 local REMINDERS_TITLE = "Reminders"
 local LOW_MANA_TITLE = "Low mana warning"
 local LOW_HEALTH_TITLE = "Low health warning"
+local ARCANE_BLAST_TITLE = "Arcane Blast counter"
 local CHIMES_TITLE = "Chimes"
 local PROCS_TITLE = "Procs"
 local CUES_TITLE = "Debuff Cues"
@@ -465,6 +466,9 @@ MTF.COMPANION_PRIMERS = {
         .. "drink before the next fight. Install Dyre's Buff Reminders from CurseForge.",
     lowHealth = "Dyre's Buff Reminders can warn you on screen and with a sound while your health is low, so "
         .. "you heal up before the next fight. Install Dyre's Buff Reminders from CurseForge.",
+    arcaneBlastCounter = "On Forever, Dyre's Buff Reminders can show your Arcane Blast stacks as a row of "
+        .. "cells that turns green at the stack count you pick, with a sound for each stack if you want one. "
+        .. "Install Dyre's Buff Reminders from CurseForge.",
     chimes = "Dyre's Buff Reminders plays a sound just before Blink, Frost Nova, and your other important "
         .. "spells are ready again, so you know without watching your action bars. Install Dyre's Buff "
         .. "Reminders from CurseForge.",
@@ -498,6 +502,12 @@ local SECTIONS = {
     lowHealth = {companion = MTF.COMPANIONS[2], key = "lowHealth", title = LOW_HEALTH_TITLE, onPage = true,
         button = "Open Buff Reminders settings",
         tooltip = "Opens Dyre's Buff Reminders, which warns you while your health is low."},
+    -- Dyre, 2026-12-17: DBR's Arcane Blast counter, on its own page after the
+    -- low warnings, its switch there too. On Classic Era (no Arcane Blast) DBR
+    -- adds no rows, so the Toolkit draws the link instead.
+    arcaneBlastCounter = {companion = MTF.COMPANIONS[2], key = "arcaneBlastCounter", title = ARCANE_BLAST_TITLE,
+        onPage = true, button = "Open Buff Reminders settings",
+        tooltip = "Opens Dyre's Buff Reminders, which counts your Arcane Blast stacks."},
     chimes = {companion = MTF.COMPANIONS[2], key = "chimes", title = CHIMES_TITLE,
         button = "Open Buff Reminders settings",
         tooltip = "Opens Dyre's Buff Reminders, which plays a sound just before Blink, Frost Nova, and your "
@@ -527,6 +537,7 @@ local COMPANION_PAGES = {
     {"reminders"},
     {"lowMana"},
     {"lowHealth"},
+    {"arcaneBlastCounter"},
     {"chimes"},
     {"procs", "cues"},
     {"control"},
