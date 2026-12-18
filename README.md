@@ -18,7 +18,7 @@ one of them, MTF works and says once in chat what to install (or enable).
 Dyre's Buff Reminders can also warn you on screen and with a sound while your
 mana or health is low; both warnings are off until you turn them on. On
 WoW: Forever, it can also count your Arcane Blast stacks (the Arcane Blast
-counter, off until you turn it on).
+counter, on until you turn it off).
 Proc arcs, such as Missile Barrage and Fingers of Frost, are in Dyre's Buff
 Reminders, Winter's Chill is in Dyre's Debuff Tracker (on MTF's Procs page),
 and the Polymorph bar is in Dyre's Debuff Tracker (see

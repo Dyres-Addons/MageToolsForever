@@ -90,7 +90,7 @@ Some of it comes from my other AddOns that work for every class: Dyre's Shields 
 - There's a reminder for **Dampen Magic** or **Amplify Magic** too. It's off until you turn it on.
 - After you learn Arcane Brilliance, you get a count of your **Arcane Powder**.
 - A **low mana warning** and a **low health warning** show on screen while you're low and play a sound when a fight starts, so you drink or heal up first. You pick how low, and both are off until you turn them on.
-- On WoW: Forever, an **Arcane Blast counter** shows your Arcane Blast stacks as a row of cells that turns green at the stack count you pick, with a sound for each stack if you want one. It's off until you turn it on.
+- On WoW: Forever, an **Arcane Blast counter** shows your Arcane Blast stacks as a row of cells that turns green at the stack count you pick, with a sound for each stack if you want one. It's on until you turn it off.
 - **Cooldown chimes** play a sound just before Blink, Frost Nova, Counterspell, and your other key spells are ready. An Ice Lance chime is there too, off at first. Text to Speech can say any words you type for each chime, like "Lance".
 
 ### Procs, with Dyre's Buff Reminders and Dyre's Debuff Tracker installed
