@@ -68,7 +68,7 @@ Some of it comes from my other AddOns that work for every class: Dyre's Shields 
 - MTF keeps **! Water**, **! Food**, **! Food & Water**, and **! Mana Gem** macros for your action bars. Left-click uses, right-click conjures, and they work in combat too.
 
 ### Portal bar
-- The **portal bar** has a button for each teleport and portal you know, teleports first, with the runes you carry for each. The count is just information, and MTF never stops a cast because of it.
+- The **portal bar** has one button for each city you can reach. Left-click teleports you there and right-click opens a portal, with your Runes of Teleportation in one corner and your Runes of Portals in the other. The count is just information, and MTF never stops a cast because of it. Prefer a button for each spell? Turn off **One button per city**. Thanks to brainsenhh on CurseForge for the idea.
 - When you open a portal, MTF tells your group where it goes.
 - When you teleport yourself, MTF sends an emote like *"Dyre teleports to Ironforge."*
 

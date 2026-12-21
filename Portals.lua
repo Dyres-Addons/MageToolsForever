@@ -2,7 +2,11 @@ local _, MTF = ...
 
 -- Portals: a small movable bar with a button for each teleport and portal you
 -- know, teleports first, and the runes you carry for each (author-approved,
--- after PortalMage). The count is display only: the author's Mage uses legacy
+-- after PortalMage). "One button per city" (on by default; brainsenhh on
+-- CurseForge, Dyre 2026-12-19) puts a city's teleport on left-click and its
+-- portal on right-click, with the teleport runes in the bottom-left corner and
+-- the portal runes in the bottom-right, each only while you know that spell.
+-- The count is display only: the author's Mage uses legacy
 -- talents that make portals free of reagents, so MTF never blocks a cast for
 -- a rune count of zero; the game decides. The buttons are secure, so they
 -- work in combat, but which spells they hold changes only out of combat.
@@ -48,28 +52,73 @@ local function Carried(itemID)
     return C_Item.GetItemCount(itemID) or 0
 end
 
--- The spells you know, teleports first, each with its rune.
-local function KnownSpells()
+-- What each shown button casts: `left` and `right` are {spell, rune}, or nil
+-- for a click that does nothing.
+local function Spell(entry, rune)
+    if Known(entry.spell) then
+        return {spell = entry.spell, rune = rune}
+    end
+end
+
+-- One button per spell you know, teleports first; or, combined, one per city
+-- with a known teleport or portal, the teleport on left-click and the portal on
+-- right-click (TELEPORTS and PORTALS list the cities in the same order).
+local function KnownButtons()
     local known = {}
+    if MTF.db.portals.combine then
+        for index, teleport in ipairs(TELEPORTS) do
+            local left = Spell(teleport, RUNE_OF_TELEPORTATION)
+            local right = Spell(PORTALS[index], RUNE_OF_PORTALS)
+            if left or right then
+                known[#known + 1] = {city = teleport.city, left = left, right = right}
+            end
+        end
+        return known
+    end
     for _, group in ipairs({{TELEPORTS, RUNE_OF_TELEPORTATION}, {PORTALS, RUNE_OF_PORTALS}}) do
         for _, entry in ipairs(group[1]) do
-            if Known(entry.spell) then
-                known[#known + 1] = {spell = entry.spell, city = entry.city, rune = group[2]}
+            local left = Spell(entry, group[2])
+            if left then
+                known[#known + 1] = {city = entry.city, left = left}
             end
         end
     end
     return known
 end
 
+local function RuneLine(prefix, cast)
+    local rune = C_Item.GetItemInfo(cast.rune)
+    return string.format("%s%s carried: %d", prefix, rune or "Runes", Carried(cast.rune))
+end
+
 local function ShowTooltip(button)
-    if not button.entry then
+    local entry = button.entry
+    if not entry then
         return
     end
     GameTooltip:SetOwner(button, MTF.BarTooltipAnchor(bar, MTF.portalWidget))
-    GameTooltip:SetText(C_Spell.GetSpellName(button.entry.spell) or button.entry.city, GOLD[1], GOLD[2], GOLD[3])
-    local rune = C_Item.GetItemInfo(button.entry.rune)
-    GameTooltip:AddLine(string.format("%s carried: %d", rune or "Runes", Carried(button.entry.rune)), 1, 1, 1, true)
+    if not portals.combined then
+        GameTooltip:SetText(C_Spell.GetSpellName(entry.left.spell) or entry.city, GOLD[1], GOLD[2], GOLD[3])
+        GameTooltip:AddLine(RuneLine("", entry.left), 1, 1, 1, true)
+        GameTooltip:Show()
+        return
+    end
+    GameTooltip:SetText(entry.city, GOLD[1], GOLD[2], GOLD[3])
+    for _, click in ipairs({{"Left-click", entry.left}, {"Right-click", entry.right}}) do
+        local cast = click[2]
+        if cast then
+            GameTooltip:AddLine(string.format("%s: %s", click[1], C_Spell.GetSpellName(cast.spell) or entry.city),
+                1, 1, 1, true)
+            GameTooltip:AddLine(RuneLine("  ", cast), 0.8, 0.8, 0.8, true)
+        end
+    end
     GameTooltip:Show()
+end
+
+-- A click's secure action: a spell, or none.
+local function SetClick(button, number, cast)
+    button:SetAttribute("type" .. number, cast and "spell" or nil)
+    button:SetAttribute("spell" .. number, cast and cast.spell or nil)
 end
 
 -- Out of combat only: which spells the buttons hold, and the bar's size.
@@ -79,14 +128,16 @@ local function ApplySpells()
         return
     end
     portals.pending = false
-    local known = KnownSpells()
+    local known = KnownButtons()
+    -- The buttons' shape, kept until the next out-of-combat apply.
+    portals.combined = MTF.db.portals.combine == true
     for index, button in ipairs(portals.buttons) do
         local entry = known[index]
         button.entry = entry
-        button:SetAttribute("type1", entry and "spell" or nil)
-        button:SetAttribute("spell1", entry and entry.spell or nil)
+        SetClick(button, 1, entry and entry.left)
+        SetClick(button, 2, entry and entry.right)
         if entry then
-            button.icon:SetTexture(C_Spell.GetSpellTexture(entry.spell))
+            button.icon:SetTexture(C_Spell.GetSpellTexture((entry.left or entry.right).spell))
             button:Show()
         else
             button:Hide()
@@ -113,11 +164,25 @@ local function ApplySpells()
     end
 end
 
--- Rune counts change with your bags, also in combat: plain text.
+-- Rune counts change with your bags, also in combat: plain text. A single
+-- spell's count is bottom right; combined, the teleport's is bottom left and
+-- the portal's bottom right, each only while you know that spell.
+local function CountText(cast)
+    return cast and Carried(cast.rune) or ""
+end
+
 local function UpdateCounts()
+    local combine = portals.combined
     for _, button in ipairs(portals.buttons) do
-        if button.entry then
-            button.count:SetText(Carried(button.entry.rune))
+        local entry = button.entry
+        if entry then
+            if combine then
+                button.countLeft:SetText(CountText(entry.left))
+                button.count:SetText(CountText(entry.right))
+            else
+                button.countLeft:SetText("")
+                button.count:SetText(CountText(entry.left))
+            end
         end
     end
 end
@@ -150,6 +215,8 @@ local function CreateButton(index)
     border:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3])
     button.count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     button.count:SetPoint("BOTTOMRIGHT", -2, 2)
+    button.countLeft = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    button.countLeft:SetPoint("BOTTOMLEFT", 2, 2)
     button:SetScript("OnEnter", ShowTooltip)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     button:Hide()

@@ -2305,19 +2305,21 @@ local function portalButtons(state)
     return shown
 end
 
-test("the portal bar has a button for each teleport and portal you know, teleports first", function()
+test("with One button per city off, a button for each teleport and portal you know, teleports first", function()
     local state = mage({known = {[PORTAL_IRONFORGE] = true, [TELEPORT_IRONFORGE] = true,
-        [TELEPORT_STORMWIND] = true}})
+        [TELEPORT_STORMWIND] = true}, db = {portals = {combine = false}}})
     local buttons = portalButtons(state)
     equal(#buttons, 3)
     equal(buttons[1].attributes.spell1, TELEPORT_STORMWIND)
     equal(buttons[2].attributes.spell1, TELEPORT_IRONFORGE)
     equal(buttons[3].attributes.spell1, PORTAL_IRONFORGE)
     equal(buttons[1].attributes.type1, "spell")
+    equal(buttons[3].attributes.type2, nil, "right-click does nothing")
     equal(state.env.MageToolsForeverPortals.shown, true)
 end)
 test("rune counts are shown but a count of zero never blocks a portal", function()
-    local state = mage({known = {[PORTAL_IRONFORGE] = true, [TELEPORT_IRONFORGE] = true}})
+    local state = mage({known = {[PORTAL_IRONFORGE] = true, [TELEPORT_IRONFORGE] = true},
+        db = {portals = {combine = false}}})
     local buttons = portalButtons(state)
     equal(buttons[1].count.text, 0, "no runes")
     equal(buttons[2].attributes.type1, "spell", "still castable with no runes (legacy talents)")
@@ -2326,6 +2328,54 @@ test("rune counts are shown but a count of zero never blocks a portal", function
     state.emit("BAG_UPDATE_DELAYED")
     equal(buttons[2].count.text, 3)
     equal(buttons[1].count.text, 0)
+    equal(buttons[1].countLeft.text, "", "one count, bottom right")
+end)
+-- brainsenhh on CurseForge; Dyre, 2026-12-19: on by default.
+test("One button per city: left-click teleports, right-click opens the portal, runes in each corner", function()
+    local state = mage({known = {[PORTAL_IRONFORGE] = true, [TELEPORT_IRONFORGE] = true,
+        [TELEPORT_STORMWIND] = true}})
+    equal(state.mtf.db.portals.combine, true, "on by default")
+    local buttons = portalButtons(state)
+    equal(#buttons, 2, "one per city")
+    equal(buttons[1].attributes.spell1, TELEPORT_STORMWIND)
+    equal(buttons[1].attributes.type2, nil, "no portal known: right-click does nothing")
+    equal(buttons[2].attributes.type1, "spell")
+    equal(buttons[2].attributes.spell1, TELEPORT_IRONFORGE)
+    equal(buttons[2].attributes.type2, "spell")
+    equal(buttons[2].attributes.spell2, PORTAL_IRONFORGE)
+    state.put(0, 1, RUNE_TELEPORTATION, 7)
+    state.put(0, 2, RUNE_PORTALS, 3)
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(buttons[2].countLeft.text, 7, "teleport runes bottom left")
+    equal(buttons[2].count.text, 3, "portal runes bottom right")
+    equal(buttons[1].countLeft.text, 7)
+    equal(buttons[1].count.text, "", "no count for a portal you do not know")
+    state.put(0, 2, RUNE_PORTALS, 0)
+    state.emit("BAG_UPDATE_DELAYED")
+    equal(buttons[2].attributes.spell2, PORTAL_IRONFORGE, "zero runes never block a portal")
+    buttons[2].scripts.OnEnter(buttons[2])
+    equal(table.concat(state.tooltip, "|"), "Ironforge|Left-click: Teleport: Ironforge|  Rune of Teleportation carried: 7"
+        .. "|Right-click: Portal: Ironforge|  Rune of Portals carried: 0")
+    buttons[1].scripts.OnEnter(buttons[1])
+    equal(table.concat(state.tooltip, "|"), "Stormwind|Left-click: Teleport: Stormwind|  Rune of Teleportation carried: 7",
+        "no right-click line without the portal")
+end)
+test("One button per city can be turned off, and a change in combat waits for combat to end", function()
+    local state = mage({known = {[PORTAL_IRONFORGE] = true, [TELEPORT_IRONFORGE] = true}})
+    equal(#portalButtons(state), 1)
+    state.combat = true
+    state.settings.MTF_PORTALS_COMBINE:SetValue(false)
+    equal(state.mtf.db.portals.combine, false, "saved at once")
+    equal(#portalButtons(state), 1, "no secure changes in combat")
+    equal(portalButtons(state)[1].attributes.spell2, PORTAL_IRONFORGE)
+    state.combat = false
+    state.emit("PLAYER_REGEN_ENABLED")
+    local buttons = portalButtons(state)
+    equal(#buttons, 2)
+    equal(buttons[1].attributes.type2, nil)
+    equal(buttons[2].attributes.spell1, PORTAL_IRONFORGE)
+    equal(state.mtf.SanitizeDB({portals = {combine = false}}).portals.combine, false, "kept")
+    equal(state.mtf.SanitizeDB({}).portals.combine, true)
 end)
 test("the portal bar hides with nothing known, unless unlocked, and follows its switch", function()
     local state = mage()
@@ -3234,7 +3284,7 @@ test("Layout Vertical stacks each bar's buttons top to bottom, in the same order
     -- A CurseForge player asked; Dyre, 2026-11-27: "Yes, Toolkit feature".
     local state = mage({known = {[TELEPORT_STORMWIND] = true, [TELEPORT_IRONFORGE] = true, [PORTAL_IRONFORGE] = true},
         db = {conjure = {position = {point = "CENTER", relativePoint = "BOTTOMLEFT", x = 700, y = 300}},
-            portals = {position = {point = "CENTER", relativePoint = "BOTTOMLEFT", x = 200, y = 150}}}})
+            portals = {combine = false, position = {point = "CENTER", relativePoint = "BOTTOMLEFT", x = 200, y = 150}}}})
     if not hasBarLayout(state) then return end
     local function near(a, b, what) equal(math.abs(a - b) < 0.01, true, what .. ": " .. a .. " vs " .. b) end
     local function at(frame, x, y, what)

@@ -129,7 +129,12 @@ ubuntu-24.04's `lua5.1` package and native `python3`.
       the client hides the values in combat).
 - [ ] "! Water" and "! Food" appear in your character macros; left-click uses,
       right-click conjures, also as a keybind.
-- [ ] Portal bar: one button per known teleport and portal, teleports first,
+- [ ] Portal bar, One button per city on (the default): one button per city;
+      left-click teleports, right-click opens the portal (nothing before the
+      portal is learned); teleport runes bottom left, portal runes bottom
+      right, each only for a known spell; the tooltip lists both clicks.
+      Turned off (also in combat: applied when combat ends): one button per
+      known teleport and portal, teleports first,
       each with its rune count; a teleport or portal casts with zero runes
       (legacy talents); a portal in a party or raid sends the group message
       once, nothing when alone; a teleport emotes at the first key press or

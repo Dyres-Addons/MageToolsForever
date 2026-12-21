@@ -390,6 +390,10 @@ end
 
 local function AddPortalsPage(parent)
     local page, layout = Settings.RegisterVerticalLayoutSubcategory(parent, PORTALS_TITLE)
+    -- brainsenhh on CurseForge; Dyre, 2026-12-19: on by default.
+    WhileOn(Flag(page, "MTF_PORTALS_COMBINE", "One button per city", "portals", "combine", true,
+        "Each city gets one button: left-click teleports you there and right-click opens a portal.",
+        RefreshPortals), PortalsOn)
     AddBarLayout(page, layout, MTF.portalWidget,
         "Whether the portal bar's buttons go side by side or top to bottom.", PortalsOn)
     AddWidgetSizes(page, layout, MTF.portalWidget,

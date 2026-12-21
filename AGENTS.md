@@ -383,7 +383,19 @@ feature set; do not add speculative features or frameworks without agreement.
 
 - A movable bar (author-approved, after PortalMage) with a secure button for
   each teleport and portal you know (Classic IDs), teleports first, and the
-  Rune of Teleportation or Rune of Portals count on each. The count is
+  Rune of Teleportation or Rune of Portals count on each.
+- One button per city (brainsenhh on CurseForge; Dyre, 2026-12-19: "Setting,
+  on by default"; `portals.combine`, `SanitizeDB` keeps false, in the
+  profile): a button for each city with a known teleport or portal, in
+  TELEPORTS order; `type1`/`spell1` the teleport, `type2`/`spell2` the
+  portal, each only while known (else nil: that click does nothing). The
+  icon is the teleport's, else the portal's. Counts: teleport runes bottom
+  left (`countLeft`), portal runes bottom right (`count`), each only for a
+  known spell. The tooltip gives the city, then a line per click with its
+  runes. The Toolkit drags with the left button only, so right-click is
+  free. The row "One button per city" is first on the Portals page, greyed
+  while Portal bar is off. A change in combat waits for combat to end;
+  counts and tooltip follow the applied shape (`portals.combined`). The count is
   display only: never block or refuse a teleport or portal because the rune
   count is zero. The author's Mage uses legacy talents that make portals
   work without reagents; the game decides. Which spells the buttons hold

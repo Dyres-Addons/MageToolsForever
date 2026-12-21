@@ -113,9 +113,12 @@ fight. The Mana Gem button stays in color.
 
 ## Portals
 
-A small bar with a button for each teleport and portal you know, teleports
-first, showing how many Runes of Teleportation or Runes of Portals you carry.
-The count is only information: MTF never stops a cast because it is zero, and
+A small bar with one button for each city you can reach. Left-click teleports
+you there and right-click opens a portal. The bottom-left corner shows your
+Runes of Teleportation and the bottom-right corner your Runes of Portals, each
+once you know that spell. Turn off **One button per city** on the Portals
+settings page to get a button for each teleport and portal instead, teleports
+first, each with its rune count. The count is only information: MTF never stops a cast because it is zero, and
 the game decides. The buttons work in combat; a spell you learn in combat
 joins the bar when combat ends. When you open a portal in a group, MTF tells
 your raid or party where it goes, and when you teleport yourself, you emote

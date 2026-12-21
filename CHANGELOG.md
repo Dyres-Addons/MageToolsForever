@@ -4,6 +4,10 @@ Player-facing changes for each Mage Tools Forever release, newest first. The
 release builder copies the section for the TOC version into the GitHub release
 notes and the CurseForge changelog, and fails if that section is missing.
 
+## 1.12.0
+### Features
+- The portal bar now has one button per city. Left-click teleports you there and right-click opens a portal. Your Runes of Teleportation show in the bottom-left corner and your Runes of Portals in the bottom-right, once you know that spell. If you liked the old bar better, turn off **One button per city** on the Portals settings page. Thanks to brainsenhh on CurseForge for the idea!
+
 ## 1.11.0
 ### Features
 - New **Arcane Blast counter** page shows the Arcane Blast counter from Dyre's Buff Reminders on WoW: Forever. It counts your Arcane Blast stacks in a row of cells that turns green at the stack count you pick, with a sound for each stack if you want one. It's off until you turn it on, and the switch is on the page itself.

@@ -347,6 +347,9 @@ function MTF.SanitizeDB(db)
     local portals = type(db.portals) == "table" and db.portals or {}
     db.portals = {
         enabled = portals.enabled ~= false,
+        -- One button per city, teleport on left-click and portal on right-click
+        -- (Dyre, 2026-12-19: on by default).
+        combine = portals.combine ~= false,
         position = SanitizePosition(portals.position),
         scale = MTF.SanitizeScale(portals.scale),
         orientation = portals.orientation == "vertical" and "vertical" or nil,
