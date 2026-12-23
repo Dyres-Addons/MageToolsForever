@@ -52,6 +52,8 @@ Per-file changelogs need no manual text: each CI upload uses the version's
 `CHANGELOG.md` section, through `release-notes.md`.
 
 ```markdown
+**Installs with it:** Mage Tools Forever comes with five of my other AddOns: Dyre's Toolkit, Dyre's Shields Up, Dyre's Buff Reminders, Dyre's Debuff Tracker, and Dyre's Sounds. The CurseForge app adds them for you. Each one does one job and works on every class.
+
 I play a Mage, and in every group I spent half my time on chores instead of casting. I'd conjure water, open a trade with each person, count out a stack, and then remember my armor had dropped. Finding the right portal in a spellbook full of teleports didn't help either. Mage Tools Forever is my answer, and you control all of it from one place: Mage Tools Forever's settings (`/mtf`).
 
 Some of it comes from my other AddOns that work for every class: Dyre's Shields Up, Dyre's Buff Reminders, and Dyre's Debuff Tracker. The CurseForge app installs all three with Mage Tools Forever, and their Mage settings show right on MTF's pages. Each part has its own on/off switch on MTF's main page, so you can turn on only what you want.
@@ -121,6 +123,7 @@ Some of it comes from my other AddOns that work for every class: Dyre's Shields 
 ### What gets installed with it
 - Dyre's Toolkit is the home of all my AddOns, and the CurseForge app installs it for you. Keep it up to date, because the Layout setting needs 2.18.0 or later.
 - Dyre's Shields Up, Dyre's Buff Reminders, and Dyre's Debuff Tracker come with it for the parts marked above. If one is missing, MTF still works and tells you once in chat what to install.
+- Dyre's Sounds comes with Dyre's Shields Up and Dyre's Buff Reminders, which play their sounds through it.
 
 ### Compatibility
 For World of Warcraft: Forever 1.60.1, tested on build 70888. If a game update removes something MTF needs, MTF turns that part off and tells you once in chat.
