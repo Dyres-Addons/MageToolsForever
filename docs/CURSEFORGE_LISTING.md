@@ -52,11 +52,9 @@ Per-file changelogs need no manual text: each CI upload uses the version's
 `CHANGELOG.md` section, through `release-notes.md`.
 
 ```markdown
-**Installs with it:** Mage Tools Forever comes with five of my other AddOns: Dyre's Toolkit, Dyre's Shields Up, Dyre's Buff Reminders, Dyre's Debuff Tracker, and Dyre's Sounds. The CurseForge app adds them for you. Each one does one job and works on every class.
-
 I play a Mage, and in every group I spent half my time on chores instead of casting. I'd conjure water, open a trade with each person, count out a stack, and then remember my armor had dropped. Finding the right portal in a spellbook full of teleports didn't help either. Mage Tools Forever is my answer, and you control all of it from one place: Mage Tools Forever's settings (`/mtf`).
 
-Some of it comes from my other AddOns that work for every class: Dyre's Shields Up, Dyre's Buff Reminders, and Dyre's Debuff Tracker. The CurseForge app installs all three with Mage Tools Forever, and their Mage settings show right on MTF's pages. Each part has its own on/off switch on MTF's main page, so you can turn on only what you want.
+Some of it comes from five of my other AddOns, and the CurseForge app installs all five with Mage Tools Forever: Dyre's Toolkit, Dyre's Shields Up, Dyre's Buff Reminders, Dyre's Debuff Tracker, and Dyre's Sounds. Each one does one job well and works on every class that needs it, and Mage Tools Forever brings them together as an integrated suite that gives Mages the tools they need for the best experience possible. The whole suite's settings show right on MTF's pages. Each part has its own on/off switch on MTF's main page, so you can turn on only what you want without disabling them in the AddOn list.
 
 ### Conjure bar
 - One small bar with **Water**, **Food**, **Food & Water**, and **Mana Gem** buttons, each showing how many you carry.
