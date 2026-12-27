@@ -8,7 +8,8 @@ local _, MTF = ...
 -- the portal runes in the bottom-right, each only while you know that spell.
 -- The count is display only: the author's Mage uses legacy
 -- talents that make portals free of reagents, so MTF never blocks a cast for
--- a rune count of zero; the game decides. The buttons are secure, so they
+-- a rune count of zero; the game decides. With that talent (Reagent Economy)
+-- the counts and the tooltip's rune lines are left out. The buttons are secure, so they
 -- work in combat, but which spells they hold changes only out of combat.
 -- When a portal opens, MTF can tell your group, and a teleport can emote
 -- (Announce).
@@ -33,6 +34,12 @@ local PORTALS = {
 local RUNE_OF_TELEPORTATION = 17031
 local RUNE_OF_PORTALS = 17032
 
+-- Reagent Economy, a Legacy talent of every class: "Your class abilities no
+-- longer require reagents purchaseable from vendors" (warcraft.wiki.gg). The
+-- spell and its tree: TalentsForeverBook Data.lua and Wowhead Forever.
+local REAGENT_ECONOMY = 1225503
+local RESOURCEFULNESS_TREE = 1189
+
 local BUTTON_SIZE = 36
 local BUTTON_GAP = 6
 local PADDING = 6
@@ -41,7 +48,8 @@ local BROWN = {0.28, 0.16, 0.07, 0.85}
 local DEFAULT_POINT = {point = "CENTER", relativePoint = "CENTER", x = 260, y = -190}
 local MAX_BUTTONS = #TELEPORTS + #PORTALS
 
-local portals = {pending = false, buttons = {}, names = {}, teleports = {}, lastAnnounce = nil}
+local portals = {pending = false, buttons = {}, names = {}, teleports = {}, lastAnnounce = nil,
+    reagentsFree = false}
 local bar
 
 local function Known(spellID)
@@ -50,6 +58,44 @@ end
 
 local function Carried(itemID)
     return C_Item.GetItemCount(itemID) or 0
+end
+
+-- The client's own answer. Not confirmed in client for a Legacy talent.
+local function KnowsTalent(spellID)
+    return Known(spellID) or (type(IsPlayerSpell) == "function" and IsPlayerSpell(spellID) == true)
+end
+
+-- Whether the Legacy tree holds a rank of the talent, for a client whose
+-- IsPlayerSpell does not count a Legacy talent (as Dyre's Buff Reminders'
+-- Consumables.lua). False without C_Traits, as on Classic Era.
+local TRAIT_CALLS = {"GetConfigIDByTreeID", "GetTreeNodes", "GetNodeInfo", "GetEntryInfo", "GetDefinitionInfo"}
+
+local function TreeHasTalent(treeID, spellID)
+    if type(C_Traits) ~= "table" then
+        return false
+    end
+    for _, name in ipairs(TRAIT_CALLS) do
+        if type(C_Traits[name]) ~= "function" then
+            return false
+        end
+    end
+    local config = C_Traits.GetConfigIDByTreeID(treeID)
+    if MTF.IsSecret(config) or type(config) ~= "number" or config <= 0 then
+        return false
+    end
+    for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID) or {}) do
+        local node = C_Traits.GetNodeInfo(config, nodeID)
+        local rank = node and node.activeRank
+        local entryID = node and (node.activeEntry and node.activeEntry.entryID or node.entryIDs and node.entryIDs[1])
+        if entryID and not MTF.IsSecret(rank) and type(rank) == "number" and rank > 0 then
+            local entry = C_Traits.GetEntryInfo(config, entryID)
+            local definition = entry and entry.definitionID and C_Traits.GetDefinitionInfo(entry.definitionID)
+            if definition and not MTF.IsSecret(definition.spellID) and definition.spellID == spellID then
+                return true
+            end
+        end
+    end
+    return false
 end
 
 -- What each shown button casts: `left` and `right` are {spell, rune}, or nil
@@ -99,7 +145,9 @@ local function ShowTooltip(button)
     GameTooltip:SetOwner(button, MTF.BarTooltipAnchor(bar, MTF.portalWidget))
     if not portals.combined then
         GameTooltip:SetText(C_Spell.GetSpellName(entry.left.spell) or entry.city, GOLD[1], GOLD[2], GOLD[3])
-        GameTooltip:AddLine(RuneLine("", entry.left), 1, 1, 1, true)
+        if not portals.reagentsFree then
+            GameTooltip:AddLine(RuneLine("", entry.left), 1, 1, 1, true)
+        end
         GameTooltip:Show()
         return
     end
@@ -109,7 +157,9 @@ local function ShowTooltip(button)
         if cast then
             GameTooltip:AddLine(string.format("%s: %s", click[1], C_Spell.GetSpellName(cast.spell) or entry.city),
                 1, 1, 1, true)
-            GameTooltip:AddLine(RuneLine("  ", cast), 0.8, 0.8, 0.8, true)
+            if not portals.reagentsFree then
+                GameTooltip:AddLine(RuneLine("  ", cast), 0.8, 0.8, 0.8, true)
+            end
         end
     end
     GameTooltip:Show()
@@ -166,9 +216,10 @@ end
 
 -- Rune counts change with your bags, also in combat: plain text. A single
 -- spell's count is bottom right; combined, the teleport's is bottom left and
--- the portal's bottom right, each only while you know that spell.
+-- the portal's bottom right, each only while you know that spell. None while
+-- Reagent Economy makes the spells free: a 0 would look like you can't cast.
 local function CountText(cast)
-    return cast and Carried(cast.rune) or ""
+    return cast and not portals.reagentsFree and Carried(cast.rune) or ""
 end
 
 local function UpdateCounts()
@@ -191,6 +242,7 @@ function MTF.RefreshPortals()
     if not bar then
         return
     end
+    portals.reagentsFree = KnowsTalent(REAGENT_ECONOMY) or TreeHasTalent(RESOURCEFULNESS_TREE, REAGENT_ECONOMY)
     ApplySpells()
     UpdateCounts()
 end
@@ -351,6 +403,11 @@ function MTF.InitializePortals()
         "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP"}) do
         events:RegisterEvent(event)
     end
+    -- A Legacy talent bought or removed.
+    if type(C_EventUtils) == "table" and type(C_EventUtils.IsEventValid) == "function"
+            and C_EventUtils.IsEventValid("TRAIT_CONFIG_UPDATED") then
+        events:RegisterEvent("TRAIT_CONFIG_UPDATED")
+    end
     events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
     MTF.RefreshPortals()
 end
@@ -367,4 +424,7 @@ function MTF.ReportPortalsDebug()
     end
     MTF.Report(string.format("debug_portals runes teleportation=%d portals=%d bar=%s",
         Carried(RUNE_OF_TELEPORTATION), Carried(RUNE_OF_PORTALS), tostring(bar ~= nil and bar:IsShown())))
+    MTF.Report(string.format("debug_portals reagentEconomy shown=%s known=%s tree=%s",
+        tostring(portals.reagentsFree), tostring(KnowsTalent(REAGENT_ECONOMY)),
+        tostring(TreeHasTalent(RESOURCEFULNESS_TREE, REAGENT_ECONOMY))))
 end

@@ -160,6 +160,24 @@ local function fixture(options)
     env.C_SpellBook = {}
     if not options.noSpellBook then
         env.C_SpellBook.IsSpellKnown = function(id) return state.known[id] == true end
+        -- options.playerSpells: {[spellID] = true}, the client's IsPlayerSpell.
+        if options.playerSpells then
+            env.IsPlayerSpell = function(id) return options.playerSpells[id] == true end
+        end
+        -- options.legacyRanks: {[spellID] = rank}, the Legacy tree 1189 through
+        -- C_Traits; each node, entry, and definition ID is the spell's here.
+        if options.legacyRanks then
+            local nodes = {}
+            for id in pairs(options.legacyRanks) do nodes[#nodes + 1] = id end
+            env.C_Traits = {
+                GetConfigIDByTreeID = function(tree) return tree == 1189 and 77 or nil end,
+                GetTreeNodes = function() return nodes end,
+                GetNodeInfo = function(_, id) return {activeRank = options.legacyRanks[id], entryIDs = {id}} end,
+                GetEntryInfo = function(_, id) return {definitionID = id} end,
+                GetDefinitionInfo = function(id) return {spellID = id} end,
+            }
+            env.C_EventUtils = {IsEventValid = function() return true end}
+        end
     end
     state.timers = {}
     env.C_Timer = {After = function(seconds, callback)
@@ -2330,6 +2348,49 @@ test("rune counts are shown but a count of zero never blocks a portal", function
     equal(buttons[1].count.text, 0)
     equal(buttons[1].countLeft.text, "", "one count, bottom right")
 end)
+-- Dyre, 2026-12-26: a 0 looked like you could not cast.
+test("with Reagent Economy the portal bar shows no rune counts, and every spell still casts", function()
+    local ECONOMY = 1225503
+    local known = {[PORTAL_IRONFORGE] = true, [TELEPORT_IRONFORGE] = true}
+    local function check(state, free, label)
+        state.put(0, 1, RUNE_PORTALS, 3)
+        state.emit("BAG_UPDATE_DELAYED")
+        local button = portalButtons(state)[1]
+        equal(button.countLeft.text, free and "" or 0, label .. ": teleport count")
+        equal(button.count.text, free and "" or 3, label .. ": portal count")
+        equal(button.attributes.spell1, TELEPORT_IRONFORGE, label)
+        equal(button.attributes.spell2, PORTAL_IRONFORGE, label)
+        button.scripts.OnEnter(button)
+        equal(table.concat(state.tooltip, "|"), free
+            and "Ironforge|Left-click: Teleport: Ironforge|Right-click: Portal: Ironforge"
+            or "Ironforge|Left-click: Teleport: Ironforge|  Rune of Teleportation carried: 0"
+                .. "|Right-click: Portal: Ironforge|  Rune of Portals carried: 3", label .. ": tooltip")
+    end
+    check(mage({known = known, playerSpells = {[ECONOMY] = true}}), true, "IsPlayerSpell")
+    check(mage({known = known, playerSpells = {}}), false, "without the talent")
+    check(mage({known = known, playerSpells = {}, legacyRanks = {[ECONOMY] = 1, [1225499] = 3}}), true, "the tree")
+    -- Another talent bought, this one not; then bought, also in combat.
+    local ranks = {[ECONOMY] = 0, [1225499] = 3}
+    local state = mage({known = known, playerSpells = {}, legacyRanks = ranks})
+    check(state, false, "rank 0")
+    state.combat = true
+    ranks[ECONOMY] = 1
+    state.emit("TRAIT_CONFIG_UPDATED")
+    check(state, true, "bought in combat")
+    state.combat = false
+    ranks[ECONOMY] = 0
+    state.emit("TRAIT_CONFIG_UPDATED")
+    check(state, false, "removed")
+    -- One button per spell.
+    local single = mage({known = known, playerSpells = {[ECONOMY] = true}, db = {portals = {combine = false}}})
+    local buttons = portalButtons(single)
+    equal(buttons[1].count.text, "")
+    buttons[1].scripts.OnEnter(buttons[1])
+    equal(table.concat(single.tooltip, "|"), "Teleport: Ironforge", "no rune line")
+    single.clear()
+    single.slash("debug_portals")
+    contains(table.concat(single.messages, "|"), "debug_portals reagentEconomy shown=true known=true tree=false")
+end)
 -- brainsenhh on CurseForge; Dyre, 2026-12-19: on by default.
 test("One button per city: left-click teleports, right-click opens the portal, runes in each corner", function()
     local state = mage({known = {[PORTAL_IRONFORGE] = true, [TELEPORT_IRONFORGE] = true,
@@ -2981,6 +3042,7 @@ test("the companion pages show the companions' own settings through the Toolkit"
     local want = {
         {"Shield display", "DyresShieldsUp", "shield", "Open Shield settings"},
         {"Reminders", "DyresBuffReminders", "reminders", "Open Buff Reminders settings"},
+        {"Consumables", "DyresBuffReminders", "consumables", "Open Buff Reminders settings"},
         {"Low mana warning", "DyresBuffReminders", "lowMana", "Open Buff Reminders settings"},
         {"Low health warning", "DyresBuffReminders", "lowHealth", "Open Buff Reminders settings"},
         {"Arcane Blast counter", "DyresBuffReminders", "arcaneBlastCounter", "Open Buff Reminders settings"},
@@ -3023,6 +3085,7 @@ test("the companion pages show the companions' own settings through the Toolkit"
     local primers = {
         {"Ice Barrier, Mana Shield, Fire Ward, and Frost Ward", "Install Dyre's Shields Up from CurseForge."},
         {"Arcane Intellect, your armor", "Install Dyre's Buff Reminders from CurseForge."},
+        {"your Arcane Powder", "Install Dyre's Buff Reminders from CurseForge."},
         {"while your mana is low", "Install Dyre's Buff Reminders from CurseForge."},
         {"while your health is low", "Install Dyre's Buff Reminders from CurseForge."},
         {"your Arcane Blast stacks", "Install Dyre's Buff Reminders from CurseForge."},
@@ -3082,6 +3145,7 @@ test("each companion's top switch is on MTF's top page, the rest on its own page
     local want = {
         {"Shield display", "DyresShieldsUp", "shield"},
         {"Reminders", "DyresBuffReminders", "reminders"},
+        {"Consumables", "DyresBuffReminders", "consumables"},
         -- Dyre, 2026-12-17: the low warnings keep their switch on their own page.
         {"Low mana warning", "DyresBuffReminders", "lowMana", onPage = true},
         {"Low health warning", "DyresBuffReminders", "lowHealth", onPage = true},
@@ -3170,11 +3234,11 @@ test("the Arcane Blast counter page shows DBR's rows, or its link where DBR adds
 end)
 test("each companion page and its link take the owner's name for the section", function()
     -- Dyre, 2026-11-27: "let's have the same name used consistently everywhere".
-    local titles = {DyresShieldsUp = {shield = "Shields"}, DyresBuffReminders = {reminders = "Buffs",
+    local titles = {DyresShieldsUp = {shield = "Shields"}, DyresBuffReminders = {reminders = "Buffs", consumables = "Powder",
         lowMana = "Mana alarm", lowHealth = "Health alarm", arcaneBlastCounter = "Blast stacks", chimes = "Cooldowns", procs = "Proc alerts"},
         DyresDebuffTracker = {cues = "Chill", control = "Crowd control"}}
     local state = mage({sections = "link", sectionTitles = titles})
-    for _, title in ipairs({"Shields", "Buffs", "Mana alarm", "Health alarm", "Blast stacks", "Cooldowns", "Proc alerts",
+    for _, title in ipairs({"Shields", "Buffs", "Powder", "Mana alarm", "Health alarm", "Blast stacks", "Cooldowns", "Proc alerts",
             "Crowd control"}) do
         equal(type(state.categories[title]), "table", title .. ": the owner's name")
     end
@@ -3188,7 +3252,7 @@ test("each companion page and its link take the owner's name for the section", f
     equal(type(state.categories.Portals), "table")
     -- Without the owners (or SettingsSectionTitle), the same words as fallbacks.
     local alone = mage({sections = "link"})
-    for _, title in ipairs({"Shield display", "Reminders", "Low mana warning", "Low health warning",
+    for _, title in ipairs({"Shield display", "Reminders", "Consumables", "Low mana warning", "Low health warning",
             "Arcane Blast counter", "Chimes",
             "Procs", "Crowd Control"}) do
         equal(type(alone.categories[title]), "table", title .. ": the fallback name")
@@ -3198,6 +3262,7 @@ test("each companion page and its link take the owner's name for the section", f
     -- Each fallback link has its section's name, not an older label.
     local linkNames = {
         ["Shield display"] = {"Shield display"}, Reminders = {"Reminders"},
+        Consumables = {"Consumables"},
         ["Low mana warning"] = {"Low mana warning"}, ["Low health warning"] = {"Low health warning"},
         ["Arcane Blast counter"] = {"Arcane Blast counter"},
         Chimes = {"Chimes"},
@@ -3632,14 +3697,14 @@ test("every tooltip MTF writes is one plain sentence", function()
             check(initializer.tooltip, "Portals: " .. initializer.setting.name)
         end
     end
-    for _, title in ipairs({"Shield display", "Reminders", "Low mana warning", "Low health warning",
+    for _, title in ipairs({"Shield display", "Reminders", "Consumables", "Low mana warning", "Low health warning",
             "Arcane Blast counter", "Chimes",
             "Procs", "Crowd Control"}) do
         for _, item in ipairs(state.categories[title].headings) do
             if item.button then check(item.tooltip, title .. ": link") end
         end
     end
-    equal(checked, hasBarLayout(state) and 18 or 16, "every tooltip MTF writes")
+    equal(checked, hasBarLayout(state) and 19 or 17, "every tooltip MTF writes")
 end)
 test("without Dyre's Shields Up or Dyre's Buff Reminders MTF says once what to install or enable", function()
     local function lines(state, fragment)

@@ -4,6 +4,13 @@ Player-facing changes for each Mage Tools Forever release, newest first. The
 release builder copies the section for the TOC version into the GitHub release
 notes and the CurseForge changelog, and fails if that section is missing.
 
+## 1.13.0
+### Features
+- New **Consumables** page shows the Consumables bar's settings from Dyre's Buff Reminders: your **Arcane Powder** count, and the new **Weapon oil** and **Well Fed** reminders. You can change the bar or turn it off from here. Its on/off switch is on the main Mage Tools Forever page. Thanks to BilboSwaggeens on CurseForge for the report!
+
+### Fixes
+- With the **Reagent Economy** Legacy talent, the portal bar no longer shows rune counts. Your teleports and portals are free then, and a 0 on the button looked like you couldn't cast.
+
 ## 1.12.0
 ### Features
 - The portal bar now has one button per city. Left-click teleports you there and right-click opens a portal. Your Runes of Teleportation show in the bottom-left corner and your Runes of Portals in the bottom-right, once you know that spell. If you liked the old bar better, turn off **One button per city** on the Portals settings page. Thanks to brainsenhh on CurseForge for the idea!

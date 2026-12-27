@@ -35,7 +35,11 @@ feature set; do not add speculative features or frameworks without agreement.
   `AddSettingsSection` (feature test), each companion page asks for the
   owner's section, `{addon, key, host = "MageToolsForever", link}`: Shield
   (DyresShieldsUp, "shield"), Reminders (DyresBuffReminders,
-  "reminders"), Low mana warning (DyresBuffReminders, "lowMana") and Low
+  "reminders"), Consumables (DyresBuffReminders, "consumables"; Dyre,
+  2026-12-26: after Reminders, on by default, so its switch is on the top
+  page; it always has rows since DBR's Well Fed and Weapon oil, but in DBR
+  1.26.0 and older its build returns false before Arcane Brilliance and the
+  Toolkit draws the link), Low mana warning (DyresBuffReminders, "lowMana") and Low
   health warning (DyresBuffReminders, "lowHealth") (Dyre, 2026-12-16: DBR's
   low mana and low health warnings, both off by default; their own pages
   after Reminders; DBR builds them only with Toolkit
@@ -56,7 +60,7 @@ feature set; do not add speculative features or frameworks without agreement.
   page and its link take the owner's title (`SettingsSectionTitle`), which is
   also the owner's own heading and its switch's label on MTF's top page; a
   page with two sections takes the first's. While the owner is missing, the
-  same words: Shield display, Reminders, Low mana warning, Low health warning,
+  same words: Shield display, Reminders, Consumables, Low mana warning, Low health warning,
   Arcane Blast counter, Chimes, Procs, Debuff Cues, Crowd Control
   (the Polymorph page before; DDT names its sections so).
   MTF's own pages keep their names (Conjure, Portals, Announce). The owner's rows read and write its own
@@ -79,7 +83,7 @@ feature set; do not add speculative features or frameworks without agreement.
   panel."). With Toolkit `SETTINGS_SECTIONS_VERSION` 3 or later, MTF's top
   page has, after "Conjure bar" and "Portal bar", each companion's top switch
   (`part = "master"`, `COMPANION_MASTERS`, in the sub-page order: shield,
-  reminders, chimes, procs, cues, control), with the
+  reminders, consumables, chimes, procs, cues, control), with the
   owner's labels. lowMana, lowHealth, and arcaneBlastCounter are `onPage` (Dyre, 2026-12-17:
   off by default, and players would not look for the switch on the top
   page): no top switch, and their pages ask for the whole section, top
@@ -399,8 +403,15 @@ feature set; do not add speculative features or frameworks without agreement.
   display only: never block or refuse a teleport or portal because the rune
   count is zero. The author's Mage uses legacy talents that make portals
   work without reagents; the game decides. Which spells the buttons hold
-  changes only out of combat (`SPELLS_CHANGED`, applied after combat);
-  counts update on `BAG_UPDATE_DELAYED`, also in combat. Hidden with nothing
+  changes only out of combat (`SPELLS_CHANGED`, applied after combat).
+  With Reagent Economy (Legacy talent, spell 1225503, tree 1189) the counts
+  and the tooltip's rune lines are hidden (Dyre, 2026-12-26; no setting).
+  Portals.lua `RefreshPortals` asks `IsSpellKnown`, `IsPlayerSpell`, then the
+  tree through `C_Traits`, as DBR's `ReagentsFree`: which one counts a Legacy
+  talent is not confirmed in client (`/mtf debug_portals` prints both). Also
+  refreshed on `TRAIT_CONFIG_UPDATED`, where the client has it. Known risk: a
+  bug (hotfix 2026-11-17) switched the talent off after a death.
+  Counts update on `BAG_UPDATE_DELAYED`, also in combat. Hidden with nothing
   known, except while unlocked. Its own switch and Bar size (50-150%). Joins
   the one frame lock.
 - A portal you open (`UNIT_SPELLCAST_SUCCEEDED`, matched by name) is told

@@ -11,8 +11,8 @@ and Dyre's Buff Reminders.** Since 1.2.0, MTF no longer has its own copies:
 shows Arcane Intellect, your armor, and Dampen or Amplify Magic, and plays the
 cooldown chimes, for every class. The CurseForge app installs both with Mage
 Tools Forever, and they take over your MTF settings once. MTF's Shield display,
-Reminders, Low mana warning, Low health warning, Arcane Blast counter, Chimes,
-Procs, and Crowd Control settings pages show their settings
+Reminders, Consumables, Low mana warning, Low health warning, Arcane Blast
+counter, Chimes, Procs, and Crowd Control settings pages show their settings
 (with Dyre's Toolkit 2.17.0 or later), or a button that opens them. Without
 one of them, MTF works and says once in chat what to install (or enable).
 Dyre's Buff Reminders can also warn you on screen and with a sound while your
@@ -119,7 +119,8 @@ Runes of Teleportation and the bottom-right corner your Runes of Portals, each
 once you know that spell. Turn off **One button per city** on the Portals
 settings page to get a button for each teleport and portal instead, teleports
 first, each with its rune count. The count is only information: MTF never stops a cast because it is zero, and
-the game decides. The buttons work in combat; a spell you learn in combat
+the game decides. With the Reagent Economy Legacy talent the counts are hidden,
+because your teleports and portals need no runes. The buttons work in combat; a spell you learn in combat
 joins the bar when combat ends. When you open a portal in a group, MTF tells
 your raid or party where it goes, and when you teleport yourself, you emote
 it ("Dyre teleports to

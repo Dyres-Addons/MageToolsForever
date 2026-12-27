@@ -13,6 +13,7 @@ local ANNOUNCE_TITLE = "Announce"
 -- The companion sections' names while their owners are missing (see SectionTitle).
 local SHIELD_TITLE = "Shield display"
 local REMINDERS_TITLE = "Reminders"
+local CONSUMABLES_TITLE = "Consumables"
 local LOW_MANA_TITLE = "Low mana warning"
 local LOW_HEALTH_TITLE = "Low health warning"
 local ARCANE_BLAST_TITLE = "Arcane Blast counter"
@@ -466,6 +467,9 @@ MTF.COMPANION_PRIMERS = {
     reminders = "Dyre's Buff Reminders shows an icon when Arcane Intellect, your armor, or Dampen or Amplify "
         .. "Magic is missing, and warns when your Arcane Powder runs low. Install Dyre's Buff Reminders "
         .. "from CurseForge.",
+    consumables = "Dyre's Buff Reminders counts your Arcane Powder on a small bar once you know Arcane "
+        .. "Brilliance. It can also show an icon when your weapon has no wizard or mana oil, or when you have no "
+        .. "food buff. Install Dyre's Buff Reminders from CurseForge.",
     lowMana = "Dyre's Buff Reminders can warn you on screen and with a sound while your mana is low, so you "
         .. "drink before the next fight. Install Dyre's Buff Reminders from CurseForge.",
     lowHealth = "Dyre's Buff Reminders can warn you on screen and with a sound while your health is low, so "
@@ -496,6 +500,14 @@ local SECTIONS = {
         button = "Open Buff Reminders settings",
         tooltip = "Opens Dyre's Buff Reminders, which shows an icon when Arcane Intellect, your armor, or "
             .. "Dampen or Amplify Magic is missing."},
+    -- Dyre, 2026-12-26 (from BilboSwaggeens on CurseForge, who found no switch
+    -- for the bar): on by default, so its switch is on the top page. DBR 1.26.0
+    -- and older add no rows before you know Arcane Brilliance; the Toolkit then
+    -- draws the link. Later ones always have rows (Well Fed, Weapon oil).
+    consumables = {companion = MTF.COMPANIONS[2], key = "consumables", title = CONSUMABLES_TITLE,
+        button = "Open Buff Reminders settings",
+        tooltip = "Opens Dyre's Buff Reminders, which counts your Arcane Powder and can remind you "
+            .. "about food and weapon oil."},
     -- Dyre, 2026-12-16: DBR's low mana and low health warnings, both off by
     -- default, on their own pages after Reminders. onPage: the whole section,
     -- top switch too, stays on its page (Dyre, 2026-12-17: players would not
@@ -539,6 +551,7 @@ local SECTIONS = {
 local COMPANION_PAGES = {
     {"shield"},
     {"reminders"},
+    {"consumables"},
     {"lowMana"},
     {"lowHealth"},
     {"arcaneBlastCounter"},

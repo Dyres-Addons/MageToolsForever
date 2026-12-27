@@ -68,7 +68,7 @@ Some of it comes from five of my other AddOns, and the CurseForge app installs a
 - MTF keeps **! Water**, **! Food**, **! Food & Water**, and **! Mana Gem** macros for your action bars. Left-click uses, right-click conjures, and they work in combat too.
 
 ### Portal bar
-- The **portal bar** has one button for each city you can reach. Left-click teleports you there and right-click opens a portal, with your Runes of Teleportation in one corner and your Runes of Portals in the other. The count is just information, and MTF never stops a cast because of it. Prefer a button for each spell? Turn off **One button per city**. Thanks to brainsenhh on CurseForge for the idea.
+- The **portal bar** has one button for each city you can reach. Left-click teleports you there and right-click opens a portal, with your Runes of Teleportation in one corner and your Runes of Portals in the other. The count is just information, and MTF never stops a cast because of it. With the **Reagent Economy** Legacy talent, the counts hide because you don't need runes. Prefer a button for each spell? Turn off **One button per city**. Thanks to brainsenhh on CurseForge for the idea.
 - When you open a portal, MTF tells your group where it goes.
 - When you teleport yourself, MTF sends an emote like *"Dyre teleports to Ironforge."*
 
@@ -89,6 +89,7 @@ Some of it comes from five of my other AddOns, and the CurseForge app installs a
 - Arcane Intellect also checks the group members who use mana.
 - There's a reminder for **Dampen Magic** or **Amplify Magic** too. It's off until you turn it on.
 - After you learn Arcane Brilliance, you get a count of your **Arcane Powder**.
+- **Weapon oil** shows a red icon when you carry a wizard or mana oil and your weapon has none on. **Well Fed** does the same while you have no food buff, and it's off until you turn it on. Change them, or turn the whole bar off, on the **Consumables** page.
 - A **low mana warning** and a **low health warning** show on screen while you're low and play a sound when a fight starts, so you drink or heal up first. You pick how low, and both are off until you turn them on.
 - On WoW: Forever, an **Arcane Blast counter** shows your Arcane Blast stacks as a row of cells that turns green at the stack count you pick, with a sound for each stack if you want one. It's on until you turn it off.
 - **Cooldown chimes** play a sound just before Blink, Frost Nova, Counterspell, and your other key spells are ready. An Ice Lance chime is there too, off at first. Text to Speech can say any words you type for each chime, like "Lance".

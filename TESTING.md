@@ -240,6 +240,17 @@ ubuntu-24.04's `lua5.1` package and native `python3`.
       Era, the same page shows only the "Open Buff Reminders settings" button,
       with no Lua error. Without Dyre's Buff Reminders, the page shows the
       primer box over the greyed button.
+- [ ] Consumables page (with Dyre's Buff Reminders): after Reminders. Knowing
+      Arcane Brilliance, it shows DBR's Consumables rows, and MTF's main page
+      has the Consumables switch after Reminders: off hides the Arcane Powder
+      bar at once and greys the page; `/dbr` shows the same. Before Arcane
+      Brilliance: the Well Fed and Weapon oil rows (DBR 1.26.0 and older: only
+      the "Open Buff Reminders settings" button).
+- [ ] Reagent Economy (Forever, Legacy talent): no rune counts on the portal
+      bar, also with runes in your bags, and no rune lines in its tooltips;
+      teleports and portals cast. `/mtf debug_portals` says "shown=true" and
+      which check found it (known, tree). Without the talent: counts as
+      before. Buy the talent: the counts go without a `/reload`.
 - [ ] Greying: turn Conjure bar off: on the Conjure page, Share stack size,
       Trade only with Shift-click, Layout, Bar size, and Reset size are greyed; Keep
       conjure macros is not, and the macros still work. Turn Portal bar off:
